@@ -52,7 +52,7 @@ final class CalendarService {
                     "end": event.endDate.timeIntervalSince1970 * 1000,
                     "allDay": event.isAllDay,
                     "calendar": event.calendar.title,
-                    "color": Self.hex(event.calendar.cgColor),
+                    "color": Self.hex(event.calendar.cgColor) ?? "",
                 ]
             }
     }
@@ -75,7 +75,7 @@ final class CalendarService {
                     "id": reminder.calendarItemIdentifier,
                     "title": reminder.title ?? "",
                     "list": reminder.calendar.title,
-                    "color": Self.hex(reminder.calendar.cgColor),
+                    "color": Self.hex(reminder.calendar.cgColor) ?? "",
                 ]
                 if let due = reminder.dueDateComponents?.date { out["due"] = due.timeIntervalSince1970 * 1000 }
                 return out

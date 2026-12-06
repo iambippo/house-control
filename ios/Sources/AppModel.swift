@@ -410,12 +410,12 @@ final class AppModel {
                 }
             }
         case "music.nowPlaying":
+            music.onChange = { [weak self] in self?.web.call("musicChanged") }
             Task { @MainActor in
                 guard await music.requestAccess() else {
                     web.reply(to: message, ["denied": true])
                     return
                 }
-                music.onChange = { [weak self] in self?.web.call("musicChanged") }
                 web.reply(to: message, music.nowPlaying())
             }
         case "music.command":
