@@ -27,6 +27,30 @@
       },
       "shouldTranslate" : false
     },
+    "NSAppleMusicUsageDescription" : {
+      "comment" : "Privacy - Media Library Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "House Control zeigt das Lied, das auf diesem iPad läuft, auf seinem Dashboard und schickt es an deine HomePods."
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription" : {
+      "comment" : "Privacy - Calendars Full Access Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "House Control zeigt die Termine von heute und morgen auf seinem Dashboard."
+          }
+        }
+      }
+    },
     "NSCameraUsageDescription" : {
       "comment" : "Privacy - Camera Usage Description",
       "extractionState" : "extracted_with_value",
@@ -221,6 +245,18 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "House Control 會在此 Wi-Fi 網路上尋找你的 Home Assistant、Hue Bridge、Homebridge 以及 Mac 或 PC，讓你的平面圖在兩邊保持一致。"
+          }
+        }
+      }
+    },
+    "NSRemindersFullAccessUsageDescription" : {
+      "comment" : "Privacy - Reminders Full Access Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "House Control zeigt deine offenen Erinnerungen auf seinem Dashboard und hakt sie ab, wenn du darauf tippst."
           }
         }
       }

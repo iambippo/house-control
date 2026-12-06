@@ -9,11 +9,12 @@
 import {
   createElement, House, Thermometer, Zap, LayoutGrid, Box, Calendar, ListChecks, Lock, LockOpen,
   Coffee, Sofa, Moon, LogOut, Sparkles, BedDouble, Bath, Monitor, Lightbulb, DoorClosed, ChevronRight,
-  Minus, Plus, X, Check, Droplets, Plug, Users, Trash2, ShieldCheck,
+  Minus, Plus, X, Check, Droplets, Plug, Users, Trash2, ShieldCheck, Star,
+  Car, BatteryCharging, Music, Play, Pause, SkipForward, Airplay, Sun, CloudSun, Cloud, CloudFog, CloudDrizzle, CloudRain, CloudSnow, CloudLightning, MoonStar,
 } from 'lucide';
 import { h } from '../ui/dom.js';
 import { isNative, call, incoming, haptic, post } from '../bridge.js';
-import { t, tn, formatNumber, locale } from '../i18n.js';
+import { t, tn, formatNumber, locale, lang } from '../i18n.js';
 import './dashboard.css';
 
 const ico = (node, size = 20, stroke = 1.8) =>
@@ -22,6 +23,42 @@ const ico = (node, size = 20, stroke = 1.8) =>
 const USERS_KEY = 'house.dashboard.users';
 const USER_KEY = 'house.dashboard.user';
 const THEME_KEY = 'house.dashboard.theme';
+const PLACE_KEY = 'house.dashboard.place';
+const IDLE_KEY = 'house.dashboard.idleMinutes';
+const CAR_KEY = 'house.dashboard.carPeople';
+
+// Weather from Open-Meteo (open-meteo.com): free, no account or key, CC BY 4.0. WMO weather
+// codes → an icon and a word.
+function weatherLook(code, day = true) {
+  if (code === 0) return [day ? Sun : MoonStar, t('Clear')];
+  if (code <= 2) return [CloudSun, t('Partly cloudy')];
+  if (code === 3) return [Cloud, t('Cloudy')];
+  if (code <= 48) return [CloudFog, t('Fog')];
+  if (code <= 57) return [CloudDrizzle, t('Drizzle')];
+  if (code <= 67 || (code >= 80 && code <= 82)) return [CloudRain, t('Rain')];
+  if (code <= 77 || code === 85 || code === 86) return [CloudSnow, t('Snow')];
+  return [CloudLightning, t('Thunderstorm')];
+}
+async function fetchWeather(place) {
+  const q = new URLSearchParams({
+    latitude: place.lat, longitude: place.lon, timezone: 'auto', forecast_days: '1',
+    current: 'temperature_2m,weather_code,is_day', daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+  });
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
+  if (!r.ok) throw new Error(`Open-Meteo ${r.status}`);
+  const d = await r.json();
+  return {
+    temp: d.current.temperature_2m, code: d.current.weather_code, day: d.current.is_day === 1,
+    max: d.daily.temperature_2m_max[0], min: d.daily.temperature_2m_min[0], rain: d.daily.precipitation_probability_max?.[0],
+  };
+}
+async function findPlace(name) {
+  const q = new URLSearchParams({ name, count: '1', language: lang, format: 'json' });
+  const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${q}`);
+  const d = await r.json();
+  const p = d.results?.[0];
+  return p ? { name: p.name, lat: p.latitude, lon: p.longitude } : null;
+}
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } };
 
@@ -33,6 +70,7 @@ function roomIcon(name) {
   if (/bad|bath|wc|toilet|dusch/.test(n)) return Bath;
   if (/büro|buero|office|arbeit|studio/.test(n)) return Monitor;
   if (/flur|diele|eingang|hall|entr/.test(n)) return DoorClosed;
+  if (/abstell|kammer|lager|keller|storage|pantry/.test(n)) return Box;
   if (/wohn|living|lounge|salon|séjour/.test(n)) return Sofa;
   return Lightbulb;
 }
@@ -66,6 +104,8 @@ const SAMPLE_EVENTS = () => {
   return [{ id: 'e1', title: 'Abendessen mit Freunden', start: at(0, 18, 30), end: at(0, 20, 0), calendar: 'Familie', color: '#2f9e5b' },
     { id: 'e2', title: 'Zahnarzt', start: at(1, 8, 15), end: at(1, 9, 0), calendar: 'Christa', color: '#7a5cd6' }];
 };
+const SAMPLE_CARS = [{ vin: 'sample', name: 'Taycan', engine: 'BEV', battery: 78, range: 312, charging: true, power: 10.5, target: 80, locked: true, mileage: 18420 }];
+
 const SAMPLE_REMINDERS = [
   { id: 'r1', title: 'Milch kaufen', list: 'Einkauf' }, { id: 'r2', title: 'Paket abholen', list: 'Philipp' },
   { id: 'r3', title: 'Filter Dunstabzug wechseln', list: 'Christa' },
@@ -78,6 +118,14 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   let users = read(USERS_KEY, []);
   let user = read(USER_KEY, users[0] || null);
   let theme = read(THEME_KEY, 'system');
+  let place = read(PLACE_KEY, null);
+  let idleMinutes = read(IDLE_KEY, 5);
+  let weather = null;
+  // People who see My Porsche on the dashboard (it is their account), and what it said last.
+  let carPeople = read(CAR_KEY, []);
+  let porsche = null; // { signedIn, cars, error }
+  let music = null; // { playing, title, artist, output } | { denied }
+  let resting = false; // the screensaver's clock is showing
   let pendingUnlock = 0;
   let sheet = null; // { kind: 'room', id } | { kind: 'events' } | { kind: 'reminders' } | { kind: 'people' }
 
@@ -165,11 +213,56 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
       try { await call('calendar.complete', { id: r.id, done: r.done }); } catch (e) { toast(e.message); }
     }
   }
+  const showsCar = () => Boolean(user) && carPeople.includes(user);
+  async function loadCar() {
+    if (!showsCar()) { render(); return; }
+    if (!isNative) { porsche = { signedIn: true, cars: SAMPLE_CARS }; render(); return; }
+    try { porsche = await call('porsche.status'); } catch (e) { porsche = { signedIn: true, error: e.message }; }
+    render();
+  }
+  function toggleCarPerson(name) {
+    carPeople = carPeople.includes(name) ? carPeople.filter((p) => p !== name) : [...carPeople, name];
+    write(CAR_KEY, carPeople);
+    loadCar();
+  }
+  async function loadMusic() {
+    if (!isNative) { music = { playing: true, title: 'Sunday Morning', artist: 'Maroon 5', output: 'HomePod Wohnzimmer' }; render(); return; }
+    try { music = await call('music.nowPlaying'); } catch { music = null; }
+    render();
+  }
+  function musicCommand(command) {
+    haptic('light');
+    if (!isNative) { if (music) music.playing = command === 'play' ? true : command === 'pause' ? false : music.playing; render(); return; }
+    post('music.command', { command });
+    // The player's notification brings the new state; ask too in case it does not come.
+    setTimeout(loadMusic, 600);
+  }
+  async function loadWeather() {
+    if (!place) { weather = null; return; }
+    try { weather = await fetchWeather(place); } catch { /* keep the last one */ }
+    render();
+  }
+  function rest() {
+    if (resting || sheet?.kind === 'people') return;
+    resting = true;
+    sheet = null;
+    if (users.length && user !== users[0]) { user = users[0]; write(USER_KEY, user); loadCalendar(); loadCar(); }
+    render();
+  }
+  function wake() { resting = false; render(); }
+  let idleTimer;
+  const touched = () => {
+    clearTimeout(idleTimer);
+    if (idleMinutes > 0) idleTimer = setTimeout(rest, idleMinutes * 60000);
+  };
+  el.addEventListener('pointerdown', touched, { capture: true });
+
   function pickUser(name) {
     user = name;
     write(USER_KEY, user);
     haptic('light');
     loadCalendar();
+    loadCar();
   }
   function setTheme(next) {
     theme = next;
@@ -256,11 +349,44 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   function banners() {
     const next = events[0];
     const open = reminders.filter((r) => !r.done && !r.hidden).length;
-    return h('div.dash-banners',
+    const car = showsCar() && carBanner();
+    const tune = musicBanner();
+    return h('div.dash-banners', { 'data-count': String(2 + Boolean(car) + Boolean(tune)) },
       h('button.dash-banner', { type: 'button', onclick: () => { sheet = { kind: 'events' }; render(); } },
         ico(Calendar, 18), h('span', next ? `${dayLabel(next.start)} ${next.allDay ? '' : time(next.start)} · ${next.title}` : t('No more events today')), ico(ChevronRight, 16, 2)),
       h('button.dash-banner', { type: 'button', onclick: () => { sheet = { kind: 'reminders' }; render(); } },
-        ico(ListChecks, 18), h('span', user ? t('Reminders {name} · {count} open', { name: user, count: open }) : t('Reminders · {count} open', { count: open })), ico(ChevronRight, 16, 2)));
+        ico(ListChecks, 18), h('span', user ? t('Reminders {name} · {count} open', { name: user, count: open }) : t('Reminders · {count} open', { count: open })), ico(ChevronRight, 16, 2)),
+      car, tune);
+  }
+
+  // What the iPad plays, sent to the HomePods with AirPlay (Apple Home lets no app play on them).
+  function musicBanner() {
+    if (!music || music.denied) return null;
+    const btn = (node, label, onclick) => h('button.dash-mini', { type: 'button', 'aria-label': label, onclick }, ico(node, 17, 2));
+    return h('div.dash-banner.dash-music',
+      ico(Music, 18),
+      h('span', music.title ? [music.title, music.artist, music.output].filter(Boolean).join(' · ') : t('Nothing playing')),
+      btn(music.playing ? Pause : Play, music.playing ? t('Pause') : t('Play'), () => musicCommand(music.playing ? 'pause' : 'play')),
+      btn(SkipForward, t('Next song'), () => musicCommand('next')),
+      btn(Airplay, t('Play on HomePod'), () => post('music.outputs')));
+  }
+
+  // My Porsche: the first car's charge and range, and whether it is charging.
+  function carSummary(c) {
+    const level = c.battery ?? c.fuel;
+    return [c.name, level != null && `${level} %`, c.range != null && `${formatNumber(c.range)} km`,
+      c.charging && t('charging {kw} kW', { kw: formatNumber(c.power ?? 0, 1) })].filter(Boolean).join(' · ');
+  }
+  function carBanner() {
+    if (!porsche) return null;
+    if (!porsche.signedIn) {
+      return h('button.dash-banner', { type: 'button', onclick: () => post('porsche.login') },
+        ico(Car, 18), h('span', t('Connect My Porsche')), ico(ChevronRight, 16, 2));
+    }
+    const c = porsche.cars?.[0];
+    return h('button.dash-banner', { type: 'button', onclick: () => { sheet = { kind: 'car' }; render(); } },
+      ico(c?.charging ? BatteryCharging : Car, 18),
+      h('span', c ? carSummary(c) : porsche.error || t('No car found')), ico(ChevronRight, 16, 2));
   }
 
   function clock() {
@@ -270,9 +396,28 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     return h('div.dash-clock',
       h('div', h('h1', now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })),
         h('div.dash-sub', `${now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })} · ${home?.home || ''}`)),
-      temps.length > 0 && h('div.dash-inside',
+      weatherBlock() || (temps.length > 0 && h('div.dash-inside',
         h('span.dash-big', deg(temps.reduce((a, b) => a + b, 0) / temps.length)),
-        h('small', t('Average inside'))));
+        h('small', t('Average inside')))));
+  }
+  function weatherBlock() {
+    if (!weather) return null;
+    const [node, word] = weatherLook(weather.code, weather.day);
+    return h('div.dash-inside',
+      h('span.dash-weather', ico(node, 48, 1.4), h('span.dash-big', deg(weather.temp))),
+      h('small', `${word} · ${deg(weather.max)} / ${deg(weather.min)}${weather.rain != null ? ` · ${t('{n} % rain', { n: weather.rain })}` : ''} · ${place.name}`));
+  }
+
+  // The screensaver: a quiet clock with the weather and what comes next. A tap wakes the dashboard.
+  function restView() {
+    const now = new Date();
+    const next = events[0];
+    return h('button.dash-rest', { type: 'button', 'aria-label': t('Show the dashboard'), onclick: wake },
+      h('span.dash-rest-time', now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })),
+      h('span.dash-rest-date', now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })),
+      showsCar() && porsche?.cars?.[0] && h('span.dash-rest-next', carSummary(porsche.cars[0])),
+      weather && h('span.dash-rest-weather', ico(weatherLook(weather.code, weather.day)[0], 28, 1.5), `${deg(weather.temp)} · ${weatherLook(weather.code, weather.day)[1]}`),
+      next && h('span.dash-rest-next', `${dayLabel(next.start)} ${next.allDay ? '' : time(next.start)} · ${next.title}`));
   }
 
   function roomCard(room) {
@@ -328,6 +473,26 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
       body = shown.length ? shown.map((r) => h('button.dash-check', { type: 'button', role: 'checkbox', 'aria-checked': String(Boolean(r.done)), onclick: () => completeReminder(r) },
         h('span.dash-box', r.done && ico(Check, 14, 3)), h('span', r.title), h('small', r.list)))
         : h('p.dash-empty', t('No open reminders.'));
+    } else if (sheet.kind === 'car') {
+      title = 'My Porsche';
+      const row = (label, value) => value != null && h('div.dash-row', h('span', label), h('b', value));
+      body = [
+        ...(porsche?.cars || []).flatMap((c) => [
+          h('div.dash-row', h('span', ico(Car, 18), h('b', c.name))),
+          row(c.battery == null && c.fuel != null ? t('Fuel') : t('Battery'), (c.battery ?? c.fuel) != null ? `${c.battery ?? c.fuel} %` : null),
+          row(t('Range'), c.range != null ? `${formatNumber(c.range)} km` : null),
+          row(t('Charging'), c.charging == null ? null : c.charging ? `${formatNumber(c.power ?? 0, 1)} kW` : t('No')),
+          row(t('Charge limit'), c.target != null ? `${c.target} %` : null),
+          row(t('Doors'), c.locked == null ? null : c.locked ? t('Locked') : t('Unlocked')),
+          row(t('Mileage'), c.mileage != null ? `${formatNumber(c.mileage)} km` : null),
+        ].filter(Boolean)),
+        porsche?.error && h('p.dash-empty', porsche.error),
+        h('p.dash-empty', t('Read through the unofficial interface of the My Porsche app. Porsche can change it at any time.')),
+        h('div.dash-row', h('span'), h('button.dash-pill', { type: 'button', onclick: async () => {
+          if (isNative) await call('porsche.logout').catch(() => {});
+          porsche = { signedIn: false }; sheet = null; render();
+        } }, t('Sign out'))),
+      ].filter(Boolean);
     } else if (sheet.kind === 'people') {
       title = t('People');
       const input = h('input', { type: 'text', placeholder: t('Name'), 'aria-label': t('Name'), maxlength: '24' });
@@ -340,12 +505,31 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
       };
       body = [
         h('p.dash-empty', t('Calendars and reminder lists named after someone else are hidden while one person is chosen. Shared ones always show.')),
-        ...users.map((name) => h('div.dash-row', h('b', name),
-          h('button.dash-icon-btn', { type: 'button', 'aria-label': t('Remove {name}', { name }), onclick: () => {
-            users = users.filter((u) => u !== name); write(USERS_KEY, users);
-            if (user === name) pickUser(users[0] || null); else render();
-          } }, ico(Trash2, 18)))),
+        ...users.map((name, i) => h('div.dash-row', h('span', h('b', name), i === 0 && h('small', ` · ${t('Default')}`)),
+          h('span.dash-row-end',
+            h('button.dash-icon-btn', { type: 'button', 'aria-pressed': String(carPeople.includes(name)), 'aria-label': t('Show My Porsche for {name}', { name }),
+              onclick: () => { toggleCarPerson(name); render(); } }, ico(Car, 18)),
+            i > 0 && h('button.dash-icon-btn', { type: 'button', 'aria-label': t('Make {name} the default', { name }), onclick: () => {
+              users = [name, ...users.filter((u) => u !== name)]; write(USERS_KEY, users); render();
+            } }, ico(Star, 18)),
+            h('button.dash-icon-btn', { type: 'button', 'aria-label': t('Remove {name}', { name }), onclick: () => {
+              users = users.filter((u) => u !== name); write(USERS_KEY, users);
+              if (user === name) pickUser(users[0] || null); else render();
+            } }, ico(Trash2, 18))))),
         h('form.dash-row', { onsubmit: (ev) => { ev.preventDefault(); add(); } }, input, h('button.dash-pill', { type: 'submit' }, t('Add'))),
+        h('form.dash-row', { onsubmit: async (ev) => {
+          ev.preventDefault();
+          const name = ev.currentTarget.querySelector('input').value.trim();
+          if (!name) return;
+          const found = await findPlace(name).catch(() => null);
+          if (!found) { toast(t('“{name}” was not found', { name })); return; }
+          place = found; write(PLACE_KEY, place); toast(t('Weather for {name}', { name: found.name })); loadWeather();
+        } },
+          h('input', { type: 'text', placeholder: place ? place.name : t('Town for the weather'), 'aria-label': t('Town for the weather') }),
+          h('button.dash-pill', { type: 'submit' }, t('Set'))),
+        h('div.dash-row', h('b', t('Clock after')), h('span.dash-seg', [2, 5, 15, 0].map((m) =>
+          h('button', { type: 'button', 'aria-pressed': String(idleMinutes === m), onclick: () => { idleMinutes = m; write(IDLE_KEY, m); touched(); render(); } },
+            m ? t('{n} min', { n: m }) : t('Never'))))),
         h('div.dash-row', h('b', t('Appearance')), h('span.dash-seg', ['system', 'light', 'dark'].map((v) =>
           h('button', { type: 'button', 'aria-pressed': String(theme === v), onclick: () => setTheme(v) },
             { system: t('Automatic'), light: t('Light'), dark: t('Dark') }[v])))),
@@ -359,6 +543,7 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
 
   function render() {
     el.dataset.theme = theme;
+    if (resting) { el.replaceChildren(restView()); return; }
     if (!home) { el.replaceChildren(h('div.dash-empty-page', t('Loading Apple Home…'))); return; }
     const main = home.connected === false
       ? h('div.dash-empty-page', h('p', t('Apple Home is not connected yet.')),
@@ -368,19 +553,28 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   }
 
   incoming.dashboardChanged = () => load();
+  incoming.porscheChanged = () => loadCar();
+  incoming.musicChanged = () => loadMusic();
   // The minute on the clock, and events and reminders now and then.
   let minute = new Date().getMinutes();
   setInterval(() => {
     const m = new Date().getMinutes();
-    if (m !== minute) { minute = m; if (!sheet) render(); }
+    if (m !== minute) { minute = m; if (!sheet || resting) render(); }
   }, 5000);
   setInterval(loadCalendar, 5 * 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); loadCalendar(); } });
+  setInterval(loadWeather, 20 * 60 * 1000);
+  // The car is asked rarely: each call goes through Porsche to the car.
+  setInterval(loadCar, 15 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); loadCalendar(); loadMusic(); } });
 
   post('dashboard.keepAwake', { on: true });
   render();
   load();
   loadCalendar();
+  loadWeather();
+  loadCar();
+  loadMusic();
+  touched();
 
   return {
     show() { el.hidden = false; post('dashboard.keepAwake', { on: true }); load(); },

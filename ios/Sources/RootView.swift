@@ -25,6 +25,7 @@ struct RootView: View {
         .sheet(isPresented: $model.showSettings) { SettingsView().environment(model) }
         .sheet(isPresented: $model.showWelcome) { WelcomeView().environment(model) }
         .sheet(isPresented: $model.showNewHome) { NewHomeView().environment(model) }
+        .sheet(item: $model.porscheLogin) { PorscheLoginView(login: $0).environment(model) }
         .fullScreenCover(isPresented: $model.showEditor, onDismiss: { model.editorClosed() }) { EditorScreen().environment(model) }
         .alert("Which home do you keep?", isPresented: Binding(get: { model.planChoice != nil && !model.showEditor },
                                                                set: { if !$0, model.planChoice != nil { model.planChoice = nil } }),

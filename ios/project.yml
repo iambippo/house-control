@@ -78,6 +78,7 @@ targets:
         # The wall dashboard's "Today": events and open reminders, and ticking reminders off.
         NSCalendarsFullAccessUsageDescription: House Control shows today's and tomorrow's events on its dashboard.
         NSRemindersFullAccessUsageDescription: House Control shows your open reminders on its dashboard and ticks them off when you tap them.
+        NSAppleMusicUsageDescription: House Control shows the song playing on this iPad on its dashboard and sends it to your HomePods.
         # Home Assistant answers plain HTTP on the local network, the Hue Bridge HTTPS with its own certificate.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

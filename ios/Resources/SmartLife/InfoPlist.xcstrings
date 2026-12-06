@@ -27,6 +27,30 @@
       },
       "shouldTranslate" : false
     },
+    "NSAppleMusicUsageDescription" : {
+      "comment" : "Privacy - Media Library Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "House Control zeigt das Lied, das auf diesem iPad läuft, auf seinem Dashboard und schickt es an deine HomePods."
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription" : {
+      "comment" : "Privacy - Calendars Full Access Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "House Control zeigt die Termine von heute und morgen auf seinem Dashboard."
+          }
+        }
+      }
+    },
     "NSCameraUsageDescription" : {
       "comment" : "Privacy - Camera Usage Description",
       "extractionState" : "extracted_with_value",
@@ -287,6 +311,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "House Control 會將 Smart Life 登入代碼儲存到「照片」，讓這支 iPhone 上的 Smart Life App 可以從那裡掃描。"
+          }
+        }
+      }
+    },
+    "NSRemindersFullAccessUsageDescription" : {
+      "comment" : "Privacy - Reminders Full Access Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "House Control zeigt deine offenen Erinnerungen auf seinem Dashboard und hakt sie ab, wenn du darauf tippst."
           }
         }
       }

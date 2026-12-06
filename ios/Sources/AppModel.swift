@@ -101,6 +101,12 @@ final class AppModel {
     /// Calendars and reminders for the wall dashboard (EventKit).
     @ObservationIgnored let calendars = CalendarService()
     @ObservationIgnored private var dashboardRefresh: Task<Void, Never>?
+    /// My Porsche (unofficial API), for the dashboard's car tile.
+    @ObservationIgnored let porsche: PorscheService
+    /// Porsche's sign-in page, while it is open.
+    var porscheLogin: PorscheConnect.Login?
+    /// The Music app's song for the dashboard's music tile, and AirPlay to the HomePods.
+    @ObservationIgnored let music = MusicService()
 
     // Smart Life: only in the builds that include it (TestFlight). The App Store edition is
     // built without the HouseSmartLife module, so none of its code is in that app.
@@ -164,6 +170,7 @@ final class AppModel {
         hub = DeviceHub(directory: directory, secret: secret, homeKit: homeKitService)
         #endif
         sync = SyncClient(store: secret("sync"))
+        porsche = PorscheService(store: secret("porsche"))
         web = HomeWeb(persistent: !sandboxed)
 
         activePlan = plans.activePlan
@@ -388,8 +395,54 @@ final class AppModel {
             } catch {
                 web.reply(to: message, ["error": error.localizedDescription])
             }
+        case "porsche.status":
+            guard porsche.isSignedIn else {
+                web.reply(to: message, ["signedIn": false])
+                return
+            }
+            Task { @MainActor in
+                do {
+                    web.reply(to: message, ["signedIn": true, "cars": try await porsche.cars()])
+                } catch PorscheConnect.Failure.signedOut {
+                    web.reply(to: message, ["signedIn": false])
+                } catch {
+                    web.reply(to: message, ["signedIn": true, "error": error.localizedDescription])
+                }
+            }
+        case "music.nowPlaying":
+            Task { @MainActor in
+                guard await music.requestAccess() else {
+                    web.reply(to: message, ["denied": true])
+                    return
+                }
+                music.onChange = { [weak self] in self?.web.call("musicChanged") }
+                web.reply(to: message, music.nowPlaying())
+            }
+        case "music.command":
+            music.command(message["command"] as? String ?? "")
+        case "music.outputs":
+            music.showOutputs(in: web.webView.window)
+        case "porsche.login":
+            porscheLogin = PorscheConnect.Login()
+        case "porsche.logout":
+            porsche.signOut()
+            web.reply(to: message, ["ok": true])
         default:
             break
+        }
+    }
+
+    /// Porsche's sign-in page handed back its code: trade it for tokens, then the dashboard
+    /// asks for the cars again.
+    func finishPorscheLogin(code: String, login: PorscheConnect.Login) {
+        porscheLogin = nil
+        Task { @MainActor in
+            do {
+                try await porsche.finishLogin(code: code, login: login)
+                web.call("porscheChanged")
+            } catch {
+                show(Banner(symbol: "exclamationmark.triangle.fill", text: error.localizedDescription, tint: Theme.red))
+            }
         }
     }
 

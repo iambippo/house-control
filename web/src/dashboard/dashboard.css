@@ -71,6 +71,10 @@
 .dash-scene:active { background: var(--text) !important; color: var(--bg) !important; }
 
 .dash-banners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dash-banners[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dash-music { padding-right: 6px !important; gap: 8px; }
+.dash-mini { width: 38px; height: 38px; border-radius: 19px; display: grid; place-items: center; flex: none; background: var(--bg) !important; }
+.dash-icon-btn[aria-pressed="true"] { color: var(--amber); }
 .dash-banner { height: 50px; border-radius: 16px; border: 1px solid var(--line) !important; background: var(--card) !important; padding: 0 16px !important; display: flex; align-items: center; gap: 12px; font-size: 14px; text-align: left; }
 .dash-banner span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -146,3 +150,17 @@
   .dash-banners { grid-template-columns: 1fr; }
   .dash-clock h1 { font-size: 84px; }
 }
+
+/* Weather beside the clock */
+.dash-weather { display: flex; align-items: center; gap: 14px; }
+
+/* The screensaver: a quiet clock, dim enough for a hallway at night. */
+.dash-rest {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: #000 !important; color: #e9e8e4 !important; border-radius: 0;
+}
+.dash-rest:active { transform: none !important; }
+.dash-rest-time { font-size: clamp(120px, 22vw, 260px); font-weight: 200; letter-spacing: -.04em; line-height: .9; }
+.dash-rest-date { font-size: 26px; color: #9c9fa5; }
+.dash-rest-weather { display: flex; align-items: center; gap: 12px; font-size: 26px; margin-top: 18px; }
+.dash-rest-next { font-size: 18px; color: #9c9fa5; margin-top: 6px; }
