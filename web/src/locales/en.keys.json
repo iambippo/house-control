@@ -1,11 +1,22 @@
 [
   {
+    "key": "“{name}” started",
+    "at": "web/src/dashboard/dashboard.js:143",
+    "placeholders": [
+      "name"
+    ]
+  },
+  {
     "key": "“dim the living room to 30% and cool the bedroom to 22°”",
     "at": "web/src/agent/console.js:154"
   },
   {
     "key": "“here is my living room, rebuild it in 3D”",
     "at": "web/src/agent/console.js:164"
+  },
+  {
+    "key": "“Hey Siri” works too.",
+    "at": "web/src/dashboard/dashboard.js:220"
   },
   {
     "key": "“turn off every light except the bedroom”",
@@ -155,6 +166,15 @@
     ]
   },
   {
+    "key": "{n} lights on",
+    "at": "web/src/dashboard/dashboard.js:237",
+    "plural": true,
+    "one": "{n} light on",
+    "placeholders": [
+      "n"
+    ]
+  },
+  {
     "key": "{n} linked to real devices",
     "at": "web/src/editor/editor.js:474",
     "plural": true,
@@ -270,14 +290,14 @@
   },
   {
     "key": "{name} switched off: the timer ran out",
-    "at": "web/src/main.js:204",
+    "at": "web/src/main.js:208",
     "placeholders": [
       "name"
     ]
   },
   {
     "key": "{name}: {message}",
-    "at": "web/src/main.js:208",
+    "at": "web/src/main.js:212",
     "placeholders": [
       "message",
       "name"
@@ -326,6 +346,13 @@
     "placeholders": [
       "id",
       "service"
+    ]
+  },
+  {
+    "key": "{temp} inside",
+    "at": "web/src/dashboard/dashboard.js:235",
+    "placeholders": [
+      "temp"
     ]
   },
   {
@@ -395,6 +422,10 @@
     "key": "3D",
     "at": "web/src/editor/editor.js:1712",
     "note": "Button that shows the 3D view."
+  },
+  {
+    "key": "3D house",
+    "at": "web/src/dashboard/dashboard.js:208"
   },
   {
     "key": "3D view failed to start",
@@ -526,7 +557,7 @@
   },
   {
     "key": "Add",
-    "at": "web/src/editor/editor.js:1704"
+    "at": "web/src/dashboard/dashboard.js:348"
   },
   {
     "key": "Add a door",
@@ -597,7 +628,7 @@
   },
   {
     "key": "AI",
-    "at": "web/src/main.js:186"
+    "at": "web/src/main.js:190"
   },
   {
     "key": "AI access",
@@ -609,7 +640,7 @@
   },
   {
     "key": "AI Access failed to start",
-    "at": "web/src/main.js:301"
+    "at": "web/src/main.js:317"
   },
   {
     "key": "AI Access stopped",
@@ -617,7 +648,7 @@
   },
   {
     "key": "AI access…",
-    "at": "web/src/main.js:238"
+    "at": "web/src/main.js:242"
   },
   {
     "key": "Air conditioner",
@@ -655,6 +686,10 @@
     "at": "web/src/editor/editor.js:1422"
   },
   {
+    "key": "all day",
+    "at": "web/src/dashboard/dashboard.js:323"
+  },
+  {
     "key": "All lights (default)",
     "at": "web/src/editor/editor.js:1418"
   },
@@ -683,6 +718,14 @@
     "at": "web/src/agent/console.js:18"
   },
   {
+    "key": "Appearance",
+    "at": "web/src/dashboard/dashboard.js:349"
+  },
+  {
+    "key": "Apple Home is not connected yet.",
+    "at": "web/src/dashboard/dashboard.js:364"
+  },
+  {
     "key": "Apple lets only iPhone, iPad and App Store apps use HomeKit, so the iPhone app switches these devices. On the Mac they show what you set, but stay simulated.",
     "at": "web/src/editor/connections.js:370"
   },
@@ -705,6 +748,14 @@
   {
     "key": "Auto-off timer",
     "at": "web/src/ui/panel.js:505"
+  },
+  {
+    "key": "Automatic",
+    "at": "web/src/dashboard/dashboard.js:351"
+  },
+  {
+    "key": "Average inside",
+    "at": "web/src/dashboard/dashboard.js:275"
   },
   {
     "key": "Azimuth, °",
@@ -747,6 +798,13 @@
     "at": "web/src/editor/connections.js:20"
   },
   {
+    "key": "Brightness of {name}",
+    "at": "web/src/dashboard/dashboard.js:314",
+    "placeholders": [
+      "name"
+    ]
+  },
+  {
     "key": "Brightness, temperature and colour per light are kept from the plan file; edit them there for fine control.",
     "at": "web/src/editor/editor.js:1420"
   },
@@ -757,6 +815,14 @@
   {
     "key": "Building",
     "at": "web/src/editor/editor.js:1228"
+  },
+  {
+    "key": "Calendar",
+    "at": "web/src/dashboard/dashboard.js:320"
+  },
+  {
+    "key": "Calendars and reminder lists named after someone else are hidden while one person is chosen. Shared ones always show.",
+    "at": "web/src/dashboard/dashboard.js:342"
   },
   {
     "key": "Cancel",
@@ -784,7 +850,7 @@
   },
   {
     "key": "Close",
-    "at": "web/src/editor/editor.js:1742"
+    "at": "web/src/dashboard/dashboard.js:356"
   },
   {
     "key": "Close details",
@@ -862,7 +928,7 @@
   },
   {
     "key": "Cooler",
-    "at": "web/src/island/island.js:87"
+    "at": "web/src/dashboard/dashboard.js:307"
   },
   {
     "key": "Copied",
@@ -911,6 +977,10 @@
   {
     "key": "Cursor, Windsurf, VS Code and other MCP clients",
     "at": "web/src/agent/console.js:178"
+  },
+  {
+    "key": "Dark",
+    "at": "web/src/dashboard/dashboard.js:351"
   },
   {
     "key": "Data center",
@@ -1367,11 +1437,11 @@
   },
   {
     "key": "Edit home…",
-    "at": "web/src/main.js:237"
+    "at": "web/src/main.js:241"
   },
   {
     "key": "Editor failed to start",
-    "at": "web/src/main.js:299"
+    "at": "web/src/main.js:315"
   },
   {
     "key": "Elevation, °",
@@ -1557,6 +1627,13 @@
     "note": "Window head: the height of the top of the window, in metres."
   },
   {
+    "key": "Heating {temp}",
+    "at": "web/src/dashboard/dashboard.js:281",
+    "placeholders": [
+      "temp"
+    ]
+  },
+  {
     "key": "Height",
     "at": "web/src/editor/editor.js:1361"
   },
@@ -1727,6 +1804,10 @@
     "at": "web/src/editor/connections.js:369"
   },
   {
+    "key": "Jammed",
+    "at": "web/src/dashboard/dashboard.js:224"
+  },
+  {
     "key": "Keep editing",
     "at": "web/src/editor/editor.js:1737"
   },
@@ -1764,7 +1845,7 @@
   },
   {
     "key": "Light",
-    "at": "web/src/editor/editor.js:1336"
+    "at": "web/src/dashboard/dashboard.js:351"
   },
   {
     "key": "Light \"{id}\" has unknown type \"{type}\" (use {types})",
@@ -1803,8 +1884,15 @@
     "at": "web/src/editor/connections.js:18"
   },
   {
+    "key": "Lights in {room}",
+    "at": "web/src/dashboard/dashboard.js:290",
+    "placeholders": [
+      "room"
+    ]
+  },
+  {
     "key": "Lights off",
-    "at": "web/src/editor/editor.js:500"
+    "at": "web/src/dashboard/dashboard.js:282"
   },
   {
     "key": "Lights on",
@@ -1825,11 +1913,19 @@
   },
   {
     "key": "Load floor plan…",
-    "at": "web/src/main.js:239"
+    "at": "web/src/main.js:243"
+  },
+  {
+    "key": "Loading Apple Home…",
+    "at": "web/src/dashboard/dashboard.js:362"
   },
   {
     "key": "Loading your devices…",
     "at": "web/src/editor/connections.js:451"
+  },
+  {
+    "key": "Locked",
+    "at": "web/src/dashboard/dashboard.js:224"
   },
   {
     "key": "Long-lived access token",
@@ -1896,11 +1992,11 @@
   },
   {
     "key": "My home",
-    "at": "web/src/main.js:229"
+    "at": "web/src/main.js:233"
   },
   {
     "key": "Name",
-    "at": "web/src/editor/editor.js:1267"
+    "at": "web/src/dashboard/dashboard.js:333"
   },
   {
     "key": "Name it **House Control** and paste this address:",
@@ -1951,6 +2047,14 @@
     "at": "web/src/editor/editor.js:1472"
   },
   {
+    "key": "No more events today",
+    "at": "web/src/dashboard/dashboard.js:261"
+  },
+  {
+    "key": "No open reminders.",
+    "at": "web/src/dashboard/dashboard.js:330"
+  },
+  {
     "key": "No snapping",
     "at": "web/src/editor/editor.js:1242"
   },
@@ -1984,6 +2088,18 @@
   {
     "key": "Not linked — simulated",
     "at": "web/src/editor/connections.js:393"
+  },
+  {
+    "key": "Not responding",
+    "at": "web/src/dashboard/dashboard.js:223"
+  },
+  {
+    "key": "Nothing planned.",
+    "at": "web/src/dashboard/dashboard.js:324"
+  },
+  {
+    "key": "Nothing planned. Calendars this iPad can see show up here.",
+    "at": "web/src/dashboard/dashboard.js:324"
   },
   {
     "key": "Nothing selected",
@@ -2075,12 +2191,19 @@
     "at": "web/src/editor/editor.js:1564"
   },
   {
+    "key": "Open {room}",
+    "at": "web/src/dashboard/dashboard.js:284",
+    "placeholders": [
+      "room"
+    ]
+  },
+  {
     "key": "Open at login",
-    "at": "web/src/main.js:243"
+    "at": "web/src/main.js:247"
   },
   {
     "key": "Open at login — allow in Settings…",
-    "at": "web/src/main.js:243"
+    "at": "web/src/main.js:247"
   },
   {
     "key": "Open Connections",
@@ -2089,6 +2212,10 @@
   {
     "key": "Open passage",
     "at": "web/src/editor/editor.js:42"
+  },
+  {
+    "key": "Open settings",
+    "at": "web/src/dashboard/dashboard.js:365"
   },
   {
     "key": "Open the guide",
@@ -2155,6 +2282,10 @@
     ]
   },
   {
+    "key": "Overview",
+    "at": "web/src/dashboard/dashboard.js:207"
+  },
+  {
     "key": "Page Up · Page Down",
     "at": "web/src/editor/editor.js:1243"
   },
@@ -2196,6 +2327,10 @@
   {
     "key": "Pendant",
     "at": "web/src/editor/editor.js:39"
+  },
+  {
+    "key": "People",
+    "at": "web/src/dashboard/dashboard.js:209"
   },
   {
     "key": "Pick a lamp or an AC on the plan, choose its device under “Smart Life device”, then press “Save & apply”.",
@@ -2268,7 +2403,7 @@
   },
   {
     "key": "Quit House Control",
-    "at": "web/src/main.js:248"
+    "at": "web/src/main.js:252"
   },
   {
     "key": "Real device",
@@ -2295,12 +2430,31 @@
     "at": "web/src/editor/connections.js:132"
   },
   {
+    "key": "Reminders",
+    "at": "web/src/dashboard/dashboard.js:326"
+  },
+  {
+    "key": "Reminders · {count} open",
+    "at": "web/src/dashboard/dashboard.js:263",
+    "placeholders": [
+      "count"
+    ]
+  },
+  {
+    "key": "Reminders {name} · {count} open",
+    "at": "web/src/dashboard/dashboard.js:263",
+    "placeholders": [
+      "count",
+      "name"
+    ]
+  },
+  {
     "key": "Remove",
     "at": "web/src/editor/editor.js:570"
   },
   {
     "key": "Remove {name}",
-    "at": "web/src/editor/editor.js:554",
+    "at": "web/src/dashboard/dashboard.js:344",
     "placeholders": [
       "name"
     ]
@@ -2323,7 +2477,7 @@
   },
   {
     "key": "Reveal plan file",
-    "at": "web/src/main.js:240"
+    "at": "web/src/main.js:244"
   },
   {
     "key": "Room",
@@ -2440,6 +2594,10 @@
     "at": "web/src/editor/editor.js:29"
   },
   {
+    "key": "Sections",
+    "at": "web/src/dashboard/dashboard.js:214"
+  },
+  {
     "key": "Selected",
     "at": "web/src/editor/connections.js:191"
   },
@@ -2463,12 +2621,16 @@
     "at": "web/src/editor/connections.js:83"
   },
   {
+    "key": "Settings",
+    "at": "web/src/dashboard/dashboard.js:210"
+  },
+  {
     "key": "Settings and floor plans",
     "at": "web/src/ui/panel.js:54"
   },
   {
     "key": "Settings…",
-    "at": "web/src/main.js:247"
+    "at": "web/src/main.js:251"
   },
   {
     "key": "Shortcuts",
@@ -2662,6 +2824,10 @@
     "at": "web/src/editor/editor.js:1205"
   },
   {
+    "key": "Tap again to unlock",
+    "at": "web/src/dashboard/dashboard.js:219"
+  },
+  {
     "key": "Tap anything on the plan, or find it under Items, to edit it. “Save” keeps the plan on this iPhone and sends it to your paired computer. Coordinates are metres: x grows to the right (east), z grows downwards (south).",
     "at": "web/src/editor/editor.js:1247"
   },
@@ -2761,12 +2927,20 @@
     "at": "web/src/editor/editor.js:1389"
   },
   {
+    "key": "Today",
+    "at": "web/src/dashboard/dashboard.js:194"
+  },
+  {
     "key": "Toggle everything",
     "at": "web/src/ui/panel.js:53"
   },
   {
     "key": "Toilet",
     "at": "web/src/editor/editor.js:46"
+  },
+  {
+    "key": "Tomorrow",
+    "at": "web/src/dashboard/dashboard.js:195"
   },
   {
     "key": "Too small to split",
@@ -2831,6 +3005,14 @@
   {
     "key": "Undo home edit",
     "at": "web/src/agent/console.js:72"
+  },
+  {
+    "key": "Unknown",
+    "at": "web/src/dashboard/dashboard.js:224"
+  },
+  {
+    "key": "Unlocked",
+    "at": "web/src/dashboard/dashboard.js:224"
   },
   {
     "key": "unsaved changes",
@@ -2923,7 +3105,7 @@
   },
   {
     "key": "Warmer",
-    "at": "web/src/island/island.js:89"
+    "at": "web/src/dashboard/dashboard.js:309"
   },
   {
     "key": "West wall",

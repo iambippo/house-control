@@ -15,6 +15,8 @@ public final class HomeKitService: NSObject, DeviceService {
     public var onChange: (() -> Void)?
     /// Called whenever the list of homes, accessories or rooms changes.
     public var onCatalogChange: (() -> Void)?
+    /// Called when a value the wall dashboard shows changes (see `watchDashboard()`).
+    public var onDashboardChange: (() -> Void)?
 
     private var manager: HMHomeManager?
     private var ready = false
@@ -195,6 +197,110 @@ public final class HomeKitService: NSObject, DeviceService {
         }
     }
 
+    // MARK: - Wall dashboard
+
+    private var dashboardHome: HMHome? { manager?.primaryHome ?? manager?.homes.first }
+
+    /// The rooms, locks and scenes of the primary home, as `HomeDashboard.snapshot` lays them out.
+    /// Reads every value fresh, so a call takes as long as the slowest accessory answers.
+    public func dashboard() async -> [String: Any] {
+        guard manager != nil else { return ["connected": false] }
+        await untilReady()
+        guard authorized, let home = dashboardHome else { return ["connected": false, "denied": isDenied] }
+        let thermostat = "0000004A-0000-1000-8000-0026BB765291"
+        var items: [HomeDashboard.Item] = []
+        for accessory in home.accessories {
+            for service in accessory.services {
+                guard let kind = HomeDashboard.kind(ofService: service.serviceType) else { continue }
+                var values: [String: Any] = [:]
+                if accessory.isReachable {
+                    for (name, characteristic) in names(service) {
+                        try? await characteristic.readValue()
+                        if let value = characteristic.value { values[name] = value }
+                    }
+                }
+                items.append(HomeDashboard.Item(
+                    id: service.uniqueIdentifier.uuidString,
+                    name: service.name.isEmpty ? accessory.name : service.name,
+                    room: accessory.room?.name ?? home.roomForEntireHome().name,
+                    kind: kind, values: values, online: accessory.isReachable,
+                    thermostat: service.serviceType.uppercased() == thermostat))
+            }
+        }
+        var snapshot = HomeDashboard.snapshot(home: home.name, items: items, roomOrder: home.rooms.map(\.name),
+                                              scenes: home.actionSets.map { (id: $0.uniqueIdentifier.uuidString, name: $0.name) })
+        snapshot["connected"] = true
+        return snapshot
+    }
+
+    /// A change made on the dashboard: `patch` holds `on` / `brightness` for lights and outlets,
+    /// `locked` for a lock, `target` for heating.
+    public func dashboardSend(id: String, patch: [String: Any]) async throws {
+        let match = dashboardHome?.accessories
+            .flatMap { accessory in accessory.services.map { (accessory: accessory, service: $0) } }
+            .first { $0.service.uniqueIdentifier.uuidString == id }
+        guard let accessory = match?.accessory, let service = match?.service,
+              let kind = HomeDashboard.kind(ofService: service.serviceType) else {
+            throw ServiceFailure("This device is no longer in Apple Home")
+        }
+        guard accessory.isReachable else { throw ServiceFailure("\(accessory.name) is not responding") }
+        let characteristics = names(service)
+        var limits: [String: (Double, Double)] = [:]
+        for (name, c) in characteristics {
+            if let lo = c.metadata?.minimumValue?.doubleValue, let hi = c.metadata?.maximumValue?.doubleValue { limits[name] = (lo, hi) }
+        }
+        let has = Set(characteristics.keys)
+        let writes: [(String, Any)]
+        switch kind {
+        case .lock:
+            guard let locked = patch["locked"] as? Bool else { return }
+            writes = [HomeDashboard.lockWrite(locked: locked)]
+        case .light, .outlet:
+            writes = HomeKitMapper.lightWrites(patch, kind: kind == .light ? .light : .outlet, has: has, limits: limits)
+        case .climate:
+            let mapperKind: HomeKitMapper.Kind = has.contains("targetHeatingCooling") ? .thermostat : .heaterCooler
+            var values: [String: Any] = [:]
+            for (name, c) in characteristics { if let v = c.value { values[name] = v } }
+            let state = HomeKitMapper.acState(values, kind: mapperKind)
+            writes = HomeKitMapper.acWrites(patch, state: state, kind: mapperKind, has: has, limits: limits)
+        case .temperature, .humidity:
+            return
+        }
+        for (name, value) in writes {
+            guard let characteristic = characteristics[name] else { continue }
+            do {
+                try await characteristic.writeValue(value)
+            } catch {
+                throw ServiceFailure("\(accessory.name): \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Runs one of the home's scenes.
+    public func runScene(id: String) async throws {
+        guard let home = dashboardHome,
+              let scene = home.actionSets.first(where: { $0.uniqueIdentifier.uuidString == id }) else {
+            throw ServiceFailure("This scene is no longer in Apple Home")
+        }
+        try await home.executeActionSet(scene)
+    }
+
+    /// Lets every service the dashboard shows report its changes to `onChange`.
+    public func watchDashboard() {
+        guard let home = dashboardHome else { return }
+        for accessory in home.accessories {
+            let shown = accessory.services.filter { HomeDashboard.kind(ofService: $0.serviceType) != nil }
+            guard !shown.isEmpty else { continue }
+            accessory.delegate = self
+            for service in shown {
+                for (_, characteristic) in names(service)
+                where characteristic.properties.contains(HMCharacteristicPropertySupportsEventNotification) && !characteristic.isNotificationEnabled {
+                    characteristic.enableNotification(true) { _ in }
+                }
+            }
+        }
+    }
+
     // MARK: - Live updates
 
     private func subscribe() {
@@ -232,11 +338,11 @@ extension HomeKitService: HMHomeManagerDelegate, HMAccessoryDelegate, HMHomeDele
     }
 
     nonisolated public func accessory(_ accessory: HMAccessory, service: HMService, didUpdateValueFor characteristic: HMCharacteristic) {
-        MainActor.assumeIsolated { onChange?() }
+        MainActor.assumeIsolated { onChange?(); onDashboardChange?() }
     }
 
     nonisolated public func accessoryDidUpdateReachability(_ accessory: HMAccessory) {
-        MainActor.assumeIsolated { onChange?() }
+        MainActor.assumeIsolated { onChange?(); onDashboardChange?() }
     }
 }
 #endif

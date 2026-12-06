@@ -141,7 +141,11 @@ async function boot() {
   applyInsets();
   new ResizeObserver(() => (isPhone ? applyInsets() : world.resize())).observe(panel.canvas);
 
-  const show = () => { world.setRunning(true); world.intro(); };
+  // On an iPad the wall dashboard is the start page and the 3D house sits behind it, paused.
+  const dashParam = new URLSearchParams(location.search).get('dashboard');
+  const wantsDashboard = (isPad && dashParam !== '0') || dashParam === '1';
+  let dashOpen = wantsDashboard;
+  const show = () => { if (dashOpen) return; world.setRunning(true); world.intro(); };
   const hide = () => { world.setRunning(false); };
   incoming.shown = show;
   incoming.hidden = () => { hide(); panel.closeSheet(); if (panel.room !== 'all') panel.selectRoom('all'); };
@@ -209,7 +213,7 @@ async function boot() {
     haptic('error');
   };
   // The loop pauses whenever the page is hidden; any sign of life resumes it.
-  const resume = () => { if (!document.hidden) world.setRunning(true); };
+  const resume = () => { if (!document.hidden && !dashOpen) world.setRunning(true); };
   document.addEventListener('visibilitychange', () => (document.hidden ? hide() : resume()));
   for (const type of ['focus', 'pageshow', 'pointermove', 'pointerdown']) window.addEventListener(type, resume, { passive: true });
 
@@ -260,6 +264,18 @@ async function boot() {
   const opened = window.__HOUSE_BOOT__?.openDevice || new URLSearchParams(location.search).get('device');
   if (store.acCfg.has(opened)) panel.openSheet({ kind: 'ac', id: opened });
   else if (store.lightCfg.has(opened)) panel.openSheet({ kind: 'light', id: opened });
+
+  if (wantsDashboard) {
+    const { mountDashboard } = await import('./dashboard/dashboard.js');
+    const back = h('button.dash-back', { type: 'button', hidden: true }, icon('back', 18, 2.2), t('Overview'));
+    const dashboard = mountDashboard(document.body, {
+      onOpen3D: () => { dashboard.hide(); dashOpen = false; back.hidden = false; show(); },
+      onSettings: () => post('openSettings'),
+    });
+    back.addEventListener('click', () => { haptic('light'); hide(); dashOpen = true; back.hidden = true; dashboard.show(); });
+    document.body.append(back);
+    world.setRunning(false);
+  }
 
   if (!isNative) show();
   post('ready', { summary: store.summary() });

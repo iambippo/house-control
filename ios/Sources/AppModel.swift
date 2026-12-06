@@ -98,6 +98,9 @@ final class AppModel {
     private(set) var homebridgeExpired = false
     private(set) var homeKit: HomeKitStatus = .off
     @ObservationIgnored let homeKitService = HomeKitService()
+    /// Calendars and reminders for the wall dashboard (EventKit).
+    @ObservationIgnored let calendars = CalendarService()
+    @ObservationIgnored private var dashboardRefresh: Task<Void, Never>?
 
     // Smart Life: only in the builds that include it (TestFlight). The App Store edition is
     // built without the HouseSmartLife module, so none of its code is in that app.
@@ -189,7 +192,10 @@ final class AppModel {
             self.refreshConnections()
             self.sendCatalog()
             self.startPolling()
+            self.homeKitService.watchDashboard()
+            self.dashboardChanged()
         }
+        homeKitService.onDashboardChange = { [weak self] in self?.dashboardChanged() }
         reloadLinks()
         refreshConnections()
         // A phone paired before plans travelled both ways holds the Mac's plan as it was sent.
@@ -318,6 +324,70 @@ final class AppModel {
             showSettings = true
         case "openEditor":
             openEditor()
+        default:
+            handleDashboard(message)
+        }
+    }
+
+    // MARK: - Wall dashboard
+
+    /// Tells the dashboard that something in Apple Home changed; it asks for a new snapshot.
+    /// Changes come in bursts (a scene switches many lamps), so they are gathered for a moment.
+    private func dashboardChanged() {
+        dashboardRefresh?.cancel()
+        dashboardRefresh = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            guard !Task.isCancelled, let self, self.pageReady else { return }
+            self.web.call("dashboardChanged")
+        }
+    }
+
+    /// The dashboard's requests: Apple Home's rooms, locks and scenes, calendars and reminders.
+    private func handleDashboard(_ message: [String: Any]) {
+        let others = message["hide"] as? [String] ?? []
+        switch message["type"] as? String {
+        case "dashboard.snapshot":
+            Task { @MainActor in
+                homeKitService.watchDashboard()
+                web.reply(to: message, await homeKitService.dashboard())
+            }
+        case "dashboard.send":
+            guard let id = message["id"] as? String, let patch = message["patch"] as? [String: Any] else { return }
+            Task { @MainActor in
+                do {
+                    try await homeKitService.dashboardSend(id: id, patch: patch)
+                    web.reply(to: message, ["ok": true])
+                } catch {
+                    web.reply(to: message, ["error": error.localizedDescription])
+                }
+            }
+        case "dashboard.scene":
+            guard let id = message["id"] as? String else { return }
+            Task { @MainActor in
+                do {
+                    try await homeKitService.runScene(id: id)
+                    web.reply(to: message, ["ok": true])
+                } catch {
+                    web.reply(to: message, ["error": error.localizedDescription])
+                }
+            }
+        case "dashboard.keepAwake":
+            // A dashboard on the wall stays lit; the iPad's own Auto-Lock comes back when it is off.
+            UIApplication.shared.isIdleTimerDisabled = message["on"] as? Bool ?? false
+        case "calendar.access":
+            Task { @MainActor in web.reply(to: message, await calendars.requestAccess()) }
+        case "calendar.events":
+            web.reply(to: message, ["events": calendars.events(hiding: others)])
+        case "calendar.reminders":
+            Task { @MainActor in web.reply(to: message, ["reminders": await calendars.reminders(hiding: others)]) }
+        case "calendar.complete":
+            guard let id = message["id"] as? String else { return }
+            do {
+                try calendars.setCompleted(id: id, done: message["done"] as? Bool ?? true)
+                web.reply(to: message, ["ok": true])
+            } catch {
+                web.reply(to: message, ["error": error.localizedDescription])
+            }
         default:
             break
         }

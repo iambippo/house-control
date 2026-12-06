@@ -75,6 +75,9 @@ targets:
         NSLocalNetworkUsageDescription: House Control finds your Home Assistant, Hue Bridge and Homebridge on this Wi-Fi network, and your Mac or PC, to keep your floor plan the same on both.
         NSBonjourServices: [_housecontrol._tcp, _hue._tcp, _home-assistant._tcp, _hap._tcp]
         NSHomeKitUsageDescription: House Control shows the lamps, air conditioners and thermometers of your homes in its 3D view and switches them for you.
+        # The wall dashboard's "Today": events and open reminders, and ticking reminders off.
+        NSCalendarsFullAccessUsageDescription: House Control shows today's and tomorrow's events on its dashboard.
+        NSRemindersFullAccessUsageDescription: House Control shows your open reminders on its dashboard and ticks them off when you tap them.
         # Home Assistant answers plain HTTP on the local network, the Hue Bridge HTTPS with its own certificate.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

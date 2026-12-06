@@ -43,6 +43,10 @@ public enum HomeKitMapper {
         "000000B6-0000-1000-8000-0026BB765291": "swing",
         "00000011-0000-1000-8000-0026BB765291": "currentTemperature",
         "00000035-0000-1000-8000-0026BB765291": "targetTemperature",
+        // Read by the wall dashboard only (HomeDashboard): a thermostat's or sensor's humidity, and locks.
+        "00000010-0000-1000-8000-0026BB765291": "currentHumidity",
+        "0000001D-0000-1000-8000-0026BB765291": "lockCurrent",
+        "0000001E-0000-1000-8000-0026BB765291": "lockTarget",
     ]
 
     public static func kind(ofService type: String) -> Kind? { serviceKinds[type.uppercased()] }
