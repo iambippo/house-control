@@ -135,7 +135,7 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     write(HIDDEN_KEY, hiddenRooms);
     render();
   }
-  // Calendars and reminder lists on the start page (by name). Until set: the family calendar,
+  // Calendars and reminder lists on the start page (by name). Until set: the calendars Familie and Privat,
   // and the lists ToDo, UG7 and Levi. When none of those exist, everything shows.
   let shownCalendars = read(CALENDARS_KEY, null);
   let shownLists = read(LISTS_KEY, null);
@@ -143,7 +143,7 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     if (chosen) return chosen.includes(name);
     return all.some(fallback) ? fallback(name) : true;
   };
-  const calendarShown = (name) => pick(shownCalendars, (n) => /famil/i.test(n), calendarNames, name);
+  const calendarShown = (name) => pick(shownCalendars, (n) => /famil|privat/i.test(n), calendarNames, name);
   const listShown = (name) => pick(shownLists, (n) => ['todo', 'ug7', 'levi'].includes(n.trim().toLowerCase()), listNames, name);
   function toggleName(key, all, shown, name) {
     const now = all.filter(shown);
