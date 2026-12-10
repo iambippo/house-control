@@ -685,7 +685,6 @@
   "Open {room}": "{room} öffnen",
   "Overview": "Übersicht",
   "Reminders": "Erinnerungen",
-  "Reminders · {count} open": "Erinnerungen · {count} offen",
   "Sections": "Bereiche",
   "Settings": "Einstellungen",
   "Tap again to unlock": "Zum Öffnen nochmal tippen",
@@ -734,5 +733,6 @@
   "Town for the weather": "Ort für das Wetter",
   "Weather for {name}": "Wetter für {name}",
   "Customize": "Anpassen",
-  "Not charging": "Lädt nicht"
+  "Not charging": "Lädt nicht",
+  "Rooms on the start page": "Räume auf der Startseite"
 }

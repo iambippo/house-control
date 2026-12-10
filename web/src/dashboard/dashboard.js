@@ -23,6 +23,7 @@ const ico = (node, size = 20, stroke = 1.8) =>
 const THEME_KEY = 'house.dashboard.theme';
 const PLACE_KEY = 'house.dashboard.place';
 const IDLE_KEY = 'house.dashboard.idleMinutes';
+const HIDDEN_KEY = 'house.dashboard.hiddenRooms';
 
 // Weather from Open-Meteo (open-meteo.com): free, no account or key, CC BY 4.0. WMO weather
 // codes → an icon and a word.
@@ -91,7 +92,9 @@ const SAMPLE = {
     { id: 's', name: 'Schlafzimmer', temperature: 18.9, humidity: 52, climate: { id: 'c2', target: 18, mode: 'heat', on: true }, lights: [{ id: 'l4', name: 'Nachtlicht', on: false, brightness: 0.15 }] },
     { id: 'b', name: 'Bad', temperature: 22.6, humidity: 61, lights: [{ id: 'l5', name: 'Spiegel', on: false }] },
     { id: 'o', name: 'Büro', temperature: 20.1, humidity: 45, lights: [{ id: 'l6', name: 'Schreibtisch', on: false, brightness: 0.8 }, { id: 'o3', name: 'Monitor', outlet: true, on: true }] },
-    { id: 'f', name: 'Flur', temperature: 19.7, humidity: 50, lights: [{ id: 'l7', name: 'Decke', on: false }] },
+    { id: 'f', name: 'Eingang', temperature: 19.7, humidity: 50, lights: [{ id: 'l7', name: 'Decke', on: false }] },
+    { id: 'a', name: 'Abstellkammer', temperature: 18.2, lights: [{ id: 'l8', name: 'Licht', on: false }] },
+    { id: 't', name: 'Treppenhaus', lights: [{ id: 'l9', name: 'Licht', on: false }] },
   ],
   locks: [{ id: 'n1', name: 'Haustür', room: 'Flur', state: 'locked', online: true }],
   scenes: [{ id: 's1', name: 'Guten Morgen' }, { id: 's2', name: 'Entspannen' }, { id: 's3', name: 'Gute Nacht' }, { id: 's4', name: 'Ich gehe' }],
@@ -119,6 +122,15 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   let place = read(PLACE_KEY, null);
   let idleMinutes = read(IDLE_KEY, 5);
   let weather = null;
+  // Rooms left off the start page (by name). Until it is set, a staircase is left off.
+  let hiddenRooms = read(HIDDEN_KEY, null);
+  const isHidden = (room) => (hiddenRooms ? hiddenRooms.includes(room.name) : /treppe|stair/i.test(room.name));
+  function toggleRoom(room) {
+    const now = (home?.rooms || []).filter(isHidden).map((r) => r.name);
+    hiddenRooms = isHidden(room) ? now.filter((n) => n !== room.name) : [...now, room.name];
+    write(HIDDEN_KEY, hiddenRooms);
+    render();
+  }
   let porsche = null; // { signedIn, cars, error }
   let music = null; // { playing, title, artist, output } | { denied }
   let resting = false; // the screensaver's clock is showing
@@ -454,6 +466,18 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
         lights.length > 0 && toggle(on > 0, t('Lights in {room}', { room: room.name }), () => setRoom(room, on === 0))));
   }
 
+  // Every room of the home, in as many columns as it takes to keep them on the screen: three
+  // rows at most across, more rows when the iPad stands upright.
+  function roomsGrid(rooms) {
+    const n = Math.max(rooms.length, 1);
+    const wide = n <= 6 ? 3 : n <= 8 ? 4 : n <= 10 ? 5 : 6;
+    const narrow = n <= 6 ? 2 : n <= 9 ? 3 : 4;
+    return h('div.dash-rooms', {
+      'data-dense': String(n > 6),
+      vars: { '--cols-wide': String(wide), '--rows-wide': String(Math.ceil(n / wide)), '--cols-narrow': String(narrow), '--rows-narrow': String(Math.ceil(n / narrow)) },
+    }, rooms.map(roomCard));
+  }
+
   // ——— Sheets ———
   function sheetView() {
     if (!sheet) return null;
@@ -523,6 +547,9 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
         h('div.dash-row', h('b', t('Clock after')), h('span.dash-seg', [2, 5, 15, 0].map((m) =>
           h('button', { type: 'button', 'aria-pressed': String(idleMinutes === m), onclick: () => { idleMinutes = m; write(IDLE_KEY, m); touched(); render(); } },
             m ? t('{n} min', { n: m }) : t('Never'))))),
+        (home?.rooms || []).length > 0 && h('div.dash-day', t('Rooms on the start page')),
+        ...(home?.rooms || []).map((r) => h('div.dash-row', h('span', ico(roomIcon(r.name), 18), h('b', r.name)),
+          toggle(!isHidden(r), r.name, () => toggleRoom(r)))),
         h('div.dash-row', h('b', t('Appearance')), h('span.dash-seg', ['system', 'light', 'dark'].map((v) =>
           h('button', { type: 'button', 'aria-pressed': String(theme === v), onclick: () => setTheme(v) },
             { system: t('Automatic'), light: t('Light'), dark: t('Dark') }[v])))),
@@ -543,7 +570,7 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
         h('button.dash-pill', { type: 'button', onclick: () => post('openSettings') }, t('Open settings')))
       : [top(), scenes(),
         h('div.dash-cards', calendarCard(), remindersCard(), h('div.dash-stack', carCard(), musicCard())),
-        h('div.dash-rooms', (home.rooms || []).slice(0, 6).map(roomCard))];
+        roomsGrid((home.rooms || []).filter((r) => !isHidden(r)))];
     el.replaceChildren(...[sidebar(), h('main.dash-main', main), sheetView(), toastEl].filter(Boolean));
   }
 

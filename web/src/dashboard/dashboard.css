@@ -117,7 +117,14 @@
 .dash-mini { width: 36px; height: 36px; border-radius: 18px; display: grid; place-items: center; flex: none; background: var(--bg) !important; }
 
 /* Rooms: two rows of three, as high as the screen leaves them. */
-.dash-rooms { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dash-rooms { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols-wide), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows-wide), minmax(0, 1fr)); gap: 10px; }
+/* Many rooms: smaller cards, the temperature beside the icon. */
+.dash-rooms[data-dense='true'] .dash-room { padding: 10px 12px; border-radius: 16px; }
+.dash-rooms[data-dense='true'] .dash-room-bottom b { font-size: 14px; }
+.dash-rooms[data-dense='true'] .dash-room-bottom small { font-size: 11px; }
+.dash-rooms[data-dense='true'] .dash-room-temp span { font-size: 16px; }
+.dash-rooms[data-dense='true'] .dash-room-temp small { display: none; }
+.dash-rooms[data-dense='true'] .dash-switch { transform: scale(.85); transform-origin: right bottom; }
 .dash-room { position: relative; min-height: 0; border-radius: 20px; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow); padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; transition: background .3s; }
 .dash-room[data-on='true'] { background: var(--card-on); }
 .dash-room-open { position: absolute; inset: 0; border-radius: inherit; }
@@ -187,7 +194,7 @@
   .dash-cards { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto; }
   .dash-stack { grid-column: 1 / -1; flex-direction: row; }
   .dash-stack > * { flex: 1; }
-  .dash-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .dash-rooms { grid-template-columns: repeat(var(--cols-narrow), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows-narrow), minmax(0, 1fr)); }
 }
 
 
