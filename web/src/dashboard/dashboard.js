@@ -371,7 +371,7 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   }
 
   // Reminders by list, in the order the list keeps them, so a reminder's sub-items stay under it.
-  function reminderRows(list, compact) {
+  function reminderRows(list, compact, oneList = false) {
     const groups = new Map();
     for (const r of list) {
       if (!groups.has(r.list)) groups.set(r.list, []);
@@ -379,7 +379,7 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     }
     const out = [];
     for (const [name, items] of groups) {
-      out.push(h('div.dash-day', name));
+      if (!oneList) out.push(h('div.dash-day', name));
       for (const r of items) {
         out.push(h('button.dash-check', { type: 'button', role: 'checkbox', 'aria-checked': String(Boolean(r.done)), class: compact ? 'dash-check compact' : 'dash-check', onclick: () => completeReminder(r) },
           h('span.dash-box', r.done && ico(Check, 12, 3)), h('span', r.title),
@@ -389,9 +389,17 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     return out;
   }
   function remindersCard() {
-    // Ticked off ones stay (struck through) until the next reload, so a wrong tap can be undone.
+    // Only the lists here; a tap on one shows its reminders.
+    const lists = new Map();
+    for (const r of reminders) {
+      const l = lists.get(r.list) || { name: r.list, color: r.color, open: 0 };
+      if (!r.done) l.open += 1;
+      lists.set(r.list, l);
+    }
     return cardWith('dash-rem', ListChecks, t('Reminders'), reminders.filter((r) => !r.done).length, open({ kind: 'reminders' }),
-      reminders.length ? reminderRows(reminders, true) : h('p.dash-empty', t('No open reminders.')));
+      lists.size ? [...lists.values()].map((l) => h('button.dash-list', { type: 'button', onclick: open({ kind: 'reminders', list: l.name }) },
+        h('i.dash-dot', { vars: { '--c': l.color || 'var(--muted)' } }), h('span', l.name), h('b', String(l.open)), ico(ChevronRight, 15, 2)))
+        : h('p.dash-empty', t('No open reminders.')));
   }
 
   // My Porsche: charge as a bar, range, and whether it charges and is locked.
@@ -511,8 +519,10 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
       body = events.length ? eventRows(events)
         : h('p.dash-empty', isNative ? t('Nothing planned. Calendars this iPad can see show up here.') : t('Nothing planned.'));
     } else if (sheet.kind === 'reminders') {
-      title = t('Reminders');
-      body = reminders.length ? reminderRows(reminders, false) : h('p.dash-empty', t('No open reminders.'));
+      // Ticked off ones stay (struck through) until the next reload, so a wrong tap can be undone.
+      const shown = sheet.list ? reminders.filter((r) => r.list === sheet.list) : reminders;
+      title = sheet.list || t('Reminders');
+      body = shown.length ? reminderRows(shown, false, Boolean(sheet.list)) : h('p.dash-empty', t('No open reminders.'));
     } else if (sheet.kind === 'car') {
       title = 'My Porsche';
       const row = (label, value) => value != null && h('div.dash-row', h('span', label), h('b', value));
