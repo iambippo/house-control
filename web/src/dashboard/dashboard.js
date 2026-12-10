@@ -425,11 +425,13 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     if (!music || music.denied) return null;
     const btn = (node, label, onclick) => h('button.dash-mini', { type: 'button', 'aria-label': label, onclick }, ico(node, 17, 2));
     return h('section.dash-card.dash-music',
-      ico(Music, 18),
-      h('span.dash-music-text', h('b', music.title || t('Nothing playing')), h('small', [music.artist, music.output].filter(Boolean).join(' · '))),
-      btn(music.playing ? Pause : Play, music.playing ? t('Pause') : t('Play'), () => musicCommand(music.playing ? 'pause' : 'play')),
-      btn(SkipForward, t('Next song'), () => musicCommand('next')),
-      btn(Airplay, t('Play on HomePod'), () => post('music.outputs')));
+      h('div.dash-music-top', h('span.dash-music-icon', ico(Music, 20)),
+        h('span.dash-music-text', h('b', music.title || t('Nothing playing')), h('small', music.artist || ''))),
+      h('div.dash-music-controls',
+        h('small.dash-music-out', ico(Airplay, 13, 2), music.output || t('This iPad')),
+        btn(music.playing ? Pause : Play, music.playing ? t('Pause') : t('Play'), () => musicCommand(music.playing ? 'pause' : 'play')),
+        btn(SkipForward, t('Next song'), () => musicCommand('next')),
+        btn(Airplay, t('Play on HomePod'), () => post('music.outputs'))));
   }
 
   function carSummary(c) {
