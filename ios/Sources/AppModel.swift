@@ -384,9 +384,11 @@ final class AppModel {
         case "calendar.access":
             Task { @MainActor in web.reply(to: message, await calendars.requestAccess()) }
         case "calendar.events":
-            web.reply(to: message, ["events": calendars.events(hiding: others)])
+            web.reply(to: message, ["events": calendars.events(hiding: others),
+                                     "calendars": calendars.calendarNames(hiding: others)])
         case "calendar.reminders":
-            Task { @MainActor in web.reply(to: message, ["reminders": await calendars.reminders(hiding: others)]) }
+            Task { @MainActor in web.reply(to: message, ["reminders": await calendars.reminders(hiding: others),
+                                                                    "lists": calendars.listNames(hiding: others)]) }
         case "calendar.complete":
             guard let id = message["id"] as? String else { return }
             do {

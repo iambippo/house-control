@@ -676,7 +676,6 @@
   "Lights in {room}": "Licht in {room}",
   "Loading Apple Home…": "Apple Home wird geladen …",
   "Locked": "Verriegelt",
-  "No more events today": "Heute keine Termine mehr",
   "No open reminders.": "Keine offenen Erinnerungen.",
   "Not responding": "Reagiert nicht",
   "Nothing planned.": "Nichts geplant.",
@@ -735,5 +734,7 @@
   "Customize": "Anpassen",
   "Not charging": "Lädt nicht",
   "Rooms on the start page": "Räume auf der Startseite",
-  "This iPad": "Dieses iPad"
+  "This iPad": "Dieses iPad",
+  "Calendars on the start page": "Kalender auf der Startseite",
+  "Reminder lists on the start page": "Erinnerungslisten auf der Startseite"
 }

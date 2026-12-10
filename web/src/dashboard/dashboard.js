@@ -24,6 +24,8 @@ const THEME_KEY = 'house.dashboard.theme';
 const PLACE_KEY = 'house.dashboard.place';
 const IDLE_KEY = 'house.dashboard.idleMinutes';
 const HIDDEN_KEY = 'house.dashboard.hiddenRooms';
+const CALENDARS_KEY = 'house.dashboard.calendars';
+const LISTS_KEY = 'house.dashboard.reminderLists';
 
 // Weather from Open-Meteo (open-meteo.com): free, no account or key, CC BY 4.0. WMO weather
 // codes → an icon and a word.
@@ -118,6 +120,8 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   let home = null;
   let events = [];
   let reminders = [];
+  let calendarNames = []; // every calendar and reminder list this iPad sees, shown or not
+  let listNames = [];
   let theme = read(THEME_KEY, 'system');
   let place = read(PLACE_KEY, null);
   let idleMinutes = read(IDLE_KEY, 5);
@@ -131,6 +135,24 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     write(HIDDEN_KEY, hiddenRooms);
     render();
   }
+  // Calendars and reminder lists on the start page (by name). Until set: the family calendar,
+  // and the lists ToDo, UG7 and Levi. When none of those exist, everything shows.
+  let shownCalendars = read(CALENDARS_KEY, null);
+  let shownLists = read(LISTS_KEY, null);
+  const pick = (chosen, fallback, all, name) => {
+    if (chosen) return chosen.includes(name);
+    return all.some(fallback) ? fallback(name) : true;
+  };
+  const calendarShown = (name) => pick(shownCalendars, (n) => /famil/i.test(n), calendarNames, name);
+  const listShown = (name) => pick(shownLists, (n) => ['todo', 'ug7', 'levi'].includes(n.trim().toLowerCase()), listNames, name);
+  function toggleName(key, all, shown, name) {
+    const now = all.filter(shown);
+    const next = shown(name) ? now.filter((n) => n !== name) : [...now, name];
+    write(key, next);
+    return next;
+  }
+  const shownEvents = () => events.filter((e) => calendarShown(e.calendar));
+  const shownReminders = () => reminders.filter((r) => listShown(r.list));
   let porsche = null; // { signedIn, cars, error }
   let music = null; // { playing, title, artist, output } | { denied }
   let resting = false; // the screensaver's clock is showing
@@ -149,6 +171,8 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     if (!isNative) {
       events = SAMPLE_EVENTS();
       reminders = reminders.length ? reminders : SAMPLE_REMINDERS.map((r) => ({ ...r }));
+      calendarNames = [...new Set(events.map((e) => e.calendar))];
+      listNames = [...new Set(reminders.map((r) => r.list))];
       render();
       return;
     }
@@ -157,6 +181,8 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
       const [e, r] = await Promise.all([call('calendar.events'), call('calendar.reminders')]);
       events = e.events || [];
       reminders = r.reminders || [];
+      calendarNames = e.calendars || [...new Set(events.map((x) => x.calendar))];
+      listNames = r.lists || [...new Set(reminders.map((x) => x.list))];
     } catch { /* no access: the cards say so */ }
     render();
   }
@@ -275,7 +301,7 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     const diff = dayOffset(ms);
     if (diff === 0) return t('Today');
     if (diff === 1) return t('Tomorrow');
-    return new Date(ms).toLocaleDateString(locale, { weekday: 'short' });
+    return new Date(ms).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' });
   };
   const deg = (v) => (v == null ? '–' : `${formatNumber(v, 1)}°`);
 
@@ -351,7 +377,7 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
       h('div.dash-card-body', content));
   }
 
-  // Today and tomorrow, grouped by day; all-day events first.
+  // The next events, grouped by day; all-day events first.
   function eventRows(list) {
     const out = [];
     let lastDay = null;
@@ -365,9 +391,9 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     return out;
   }
   function calendarCard() {
-    const list = [...events].sort((a, b) => dayOffset(a.start) - dayOffset(b.start) || (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.start - b.start);
+    const list = shownEvents().sort((a, b) => dayOffset(a.start) - dayOffset(b.start) || (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.start - b.start);
     return card('dash-cal', Calendar, t('Calendar'), open({ kind: 'events' }),
-      list.length ? eventRows(list) : h('p.dash-empty', t('No more events today')));
+      list.length ? eventRows(list) : h('p.dash-empty', t('Nothing planned.')));
   }
 
   // Reminders by list, in the order the list keeps them, so a reminder's sub-items stay under it.
@@ -391,12 +417,13 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   function remindersCard() {
     // Only the lists here; a tap on one shows its reminders.
     const lists = new Map();
-    for (const r of reminders) {
+    const mine = shownReminders();
+    for (const r of mine) {
       const l = lists.get(r.list) || { name: r.list, color: r.color, open: 0 };
       if (!r.done) l.open += 1;
       lists.set(r.list, l);
     }
-    return cardWith('dash-rem', ListChecks, t('Reminders'), reminders.filter((r) => !r.done).length, open({ kind: 'reminders' }),
+    return cardWith('dash-rem', ListChecks, t('Reminders'), mine.filter((r) => !r.done).length, open({ kind: 'reminders' }),
       lists.size ? [...lists.values()].map((l) => h('button.dash-list', { type: 'button', onclick: open({ kind: 'reminders', list: l.name }) },
         h('i.dash-dot', { vars: { '--c': l.color || 'var(--muted)' } }), h('span', l.name), h('b', String(l.open)), ico(ChevronRight, 15, 2)))
         : h('p.dash-empty', t('No open reminders.')));
@@ -451,7 +478,8 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   // The screensaver: a quiet clock with the weather and what comes next. A tap wakes the dashboard.
   function restView() {
     const now = new Date();
-    const next = events.find((e) => !e.allDay && e.end > Date.now()) || events[0];
+    const mineEvents = shownEvents();
+    const next = mineEvents.find((e) => !e.allDay && e.end > Date.now()) || mineEvents[0];
     const car = porsche?.cars?.[0];
     return h('button.dash-rest', { type: 'button', 'aria-label': t('Show the dashboard'), onclick: wake },
       h('span.dash-rest-time', now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })),
@@ -516,11 +544,12 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
       ];
     } else if (sheet.kind === 'events') {
       title = t('Calendar');
-      body = events.length ? eventRows(events)
+      const shown = shownEvents();
+      body = shown.length ? eventRows(shown)
         : h('p.dash-empty', isNative ? t('Nothing planned. Calendars this iPad can see show up here.') : t('Nothing planned.'));
     } else if (sheet.kind === 'reminders') {
       // Ticked off ones stay (struck through) until the next reload, so a wrong tap can be undone.
-      const shown = sheet.list ? reminders.filter((r) => r.list === sheet.list) : reminders;
+      const shown = sheet.list ? reminders.filter((r) => r.list === sheet.list) : shownReminders();
       title = sheet.list || t('Reminders');
       body = shown.length ? reminderRows(shown, false, Boolean(sheet.list)) : h('p.dash-empty', t('No open reminders.'));
     } else if (sheet.kind === 'car') {
@@ -562,6 +591,12 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
         (home?.rooms || []).length > 0 && h('div.dash-day', t('Rooms on the start page')),
         ...(home?.rooms || []).map((r) => h('div.dash-row', h('span', ico(roomIcon(r.name), 18), h('b', r.name)),
           toggle(!isHidden(r), r.name, () => toggleRoom(r)))),
+        calendarNames.length > 0 && h('div.dash-day', t('Calendars on the start page')),
+        ...calendarNames.map((n) => h('div.dash-row', h('span', ico(Calendar, 18), h('b', n)),
+          toggle(calendarShown(n), n, () => { shownCalendars = toggleName(CALENDARS_KEY, calendarNames, calendarShown, n); render(); }))),
+        listNames.length > 0 && h('div.dash-day', t('Reminder lists on the start page')),
+        ...listNames.map((n) => h('div.dash-row', h('span', ico(ListChecks, 18), h('b', n)),
+          toggle(listShown(n), n, () => { shownLists = toggleName(LISTS_KEY, listNames, listShown, n); render(); }))),
         h('div.dash-row', h('b', t('Appearance')), h('span.dash-seg', ['system', 'light', 'dark'].map((v) =>
           h('button', { type: 'button', 'aria-pressed': String(theme === v), onclick: () => setTheme(v) },
             { system: t('Automatic'), light: t('Light'), dark: t('Dark') }[v])))),

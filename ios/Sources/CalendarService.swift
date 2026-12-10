@@ -32,18 +32,36 @@ final class CalendarService {
         others.contains { !$0.isEmpty && title.localizedCaseInsensitiveContains($0) }
     }
 
-    /// Events from now until the end of tomorrow, earliest first.
+    /// The names of the calendars (or reminder lists) this iPad can see, so the dashboard can
+    /// offer to show or hide each one, even one with nothing in it.
+    func calendarNames(hiding others: [String]) -> [String] {
+        hasEvents ? names(.event, hiding: others) : []
+    }
+    func listNames(hiding others: [String]) -> [String] {
+        hasReminders ? names(.reminder, hiding: others) : []
+    }
+    private func names(_ type: EKEntityType, hiding others: [String]) -> [String] {
+        store.calendars(for: type).map(\.title).filter { !Self.hidden($0, others: others) }
+    }
+
+    /// The next events, from now until 30 days ahead, earliest first.
     func events(hiding others: [String]) -> [[String: Any]] {
         guard hasEvents else { return [] }
         let calendars = store.calendars(for: .event).filter { !Self.hidden($0.title, others: others) }
         guard !calendars.isEmpty else { return [] }
         let now = Date()
         let calendar = Calendar.current
-        let end = calendar.date(byAdding: .day, value: 2, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(172_800)
+        let end = calendar.date(byAdding: .day, value: 30, to: calendar.startOfDay(for: now)) ?? now.addingTimeInterval(2_592_000)
         let predicate = store.predicateForEvents(withStart: now, end: end, calendars: calendars)
+        // Up to 30 per calendar: a busy calendar must not push the family calendar's events out.
+        var perCalendar: [String: Int] = [:]
         return store.events(matching: predicate)
             .sorted { $0.startDate < $1.startDate }
-            .prefix(8)
+            .filter { event in
+                let id = event.calendar.calendarIdentifier
+                perCalendar[id, default: 0] += 1
+                return perCalendar[id]! <= 30
+            }
             .map { event in
                 [
                     "id": event.eventIdentifier ?? UUID().uuidString,
