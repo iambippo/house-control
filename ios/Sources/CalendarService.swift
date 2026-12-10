@@ -57,7 +57,9 @@ final class CalendarService {
             }
     }
 
-    /// Open reminders, those due soonest first, then the rest in list order.
+    /// Open reminders, in the order EventKit returns them, not sorted by due date: a sub-item
+    /// has no date of its own and sorting tore it away from its reminder. EventKit says nothing
+    /// about which reminder is a sub-item of which.
     func reminders(hiding others: [String]) async -> [[String: Any]] {
         guard hasReminders else { return [] }
         let lists = store.calendars(for: .reminder).filter { !Self.hidden($0.title, others: others) }
@@ -66,10 +68,8 @@ final class CalendarService {
         let found: [EKReminder] = await withCheckedContinuation { continuation in
             store.fetchReminders(matching: predicate) { continuation.resume(returning: $0 ?? []) }
         }
-        let far = Date.distantFuture
         return found
-            .sorted { ($0.dueDateComponents?.date ?? far) < ($1.dueDateComponents?.date ?? far) }
-            .prefix(12)
+            .prefix(60)
             .map { reminder in
                 var out: [String: Any] = [
                     "id": reminder.calendarItemIdentifier,

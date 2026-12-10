@@ -1,14 +1,14 @@
 [
   {
     "key": "“{name}” started",
-    "at": "web/src/dashboard/dashboard.js:191",
+    "at": "web/src/dashboard/dashboard.js:182",
     "placeholders": [
       "name"
     ]
   },
   {
     "key": "“{name}” was not found",
-    "at": "web/src/dashboard/dashboard.js:525",
+    "at": "web/src/dashboard/dashboard.js:512",
     "placeholders": [
       "name"
     ]
@@ -23,7 +23,7 @@
   },
   {
     "key": "“Hey Siri” works too.",
-    "at": "web/src/dashboard/dashboard.js:313"
+    "at": "web/src/dashboard/dashboard.js:290"
   },
   {
     "key": "“turn off every light except the bedroom”",
@@ -101,7 +101,7 @@
   },
   {
     "key": "{n} % rain",
-    "at": "web/src/dashboard/dashboard.js:408",
+    "at": "web/src/dashboard/dashboard.js:321",
     "placeholders": [
       "n"
     ]
@@ -181,7 +181,7 @@
   },
   {
     "key": "{n} lights on",
-    "at": "web/src/dashboard/dashboard.js:330",
+    "at": "web/src/dashboard/dashboard.js:308",
     "plural": true,
     "one": "{n} light on",
     "placeholders": [
@@ -199,7 +199,7 @@
   },
   {
     "key": "{n} min",
-    "at": "web/src/dashboard/dashboard.js:532",
+    "at": "web/src/dashboard/dashboard.js:519",
     "placeholders": [
       "n"
     ]
@@ -364,7 +364,7 @@
   },
   {
     "key": "{temp} inside",
-    "at": "web/src/dashboard/dashboard.js:328",
+    "at": "web/src/dashboard/dashboard.js:306",
     "placeholders": [
       "temp"
     ]
@@ -439,7 +439,7 @@
   },
   {
     "key": "3D house",
-    "at": "web/src/dashboard/dashboard.js:301"
+    "at": "web/src/dashboard/dashboard.js:278"
   },
   {
     "key": "3D view failed to start",
@@ -571,7 +571,7 @@
   },
   {
     "key": "Add",
-    "at": "web/src/dashboard/dashboard.js:519"
+    "at": "web/src/editor/editor.js:1704"
   },
   {
     "key": "Add a door",
@@ -701,7 +701,7 @@
   },
   {
     "key": "all day",
-    "at": "web/src/dashboard/dashboard.js:468"
+    "at": "web/src/dashboard/dashboard.js:346"
   },
   {
     "key": "All lights (default)",
@@ -733,11 +733,11 @@
   },
   {
     "key": "Appearance",
-    "at": "web/src/dashboard/dashboard.js:533"
+    "at": "web/src/dashboard/dashboard.js:520"
   },
   {
     "key": "Apple Home is not connected yet.",
-    "at": "web/src/dashboard/dashboard.js:549"
+    "at": "web/src/dashboard/dashboard.js:536"
   },
   {
     "key": "Apple lets only iPhone, iPad and App Store apps use HomeKit, so the iPhone app switches these devices. On the Mac they show what you set, but stay simulated.",
@@ -765,11 +765,7 @@
   },
   {
     "key": "Automatic",
-    "at": "web/src/dashboard/dashboard.js:535"
-  },
-  {
-    "key": "Average inside",
-    "at": "web/src/dashboard/dashboard.js:401"
+    "at": "web/src/dashboard/dashboard.js:522"
   },
   {
     "key": "Azimuth, °",
@@ -789,7 +785,7 @@
   },
   {
     "key": "Battery",
-    "at": "web/src/dashboard/dashboard.js:482"
+    "at": "web/src/dashboard/dashboard.js:490"
   },
   {
     "key": "Bed",
@@ -817,7 +813,7 @@
   },
   {
     "key": "Brightness of {name}",
-    "at": "web/src/dashboard/dashboard.js:459",
+    "at": "web/src/dashboard/dashboard.js:472",
     "placeholders": [
       "name"
     ]
@@ -836,11 +832,7 @@
   },
   {
     "key": "Calendar",
-    "at": "web/src/dashboard/dashboard.js:465"
-  },
-  {
-    "key": "Calendars and reminder lists named after someone else are hidden while one person is chosen. Shared ones always show.",
-    "at": "web/src/dashboard/dashboard.js:507"
+    "at": "web/src/dashboard/dashboard.js:353"
   },
   {
     "key": "Cancel",
@@ -864,15 +856,15 @@
   },
   {
     "key": "Charge limit",
-    "at": "web/src/dashboard/dashboard.js:485"
+    "at": "web/src/dashboard/dashboard.js:398"
   },
   {
     "key": "Charging",
-    "at": "web/src/dashboard/dashboard.js:484"
+    "at": "web/src/dashboard/dashboard.js:492"
   },
   {
     "key": "charging {kw} kW",
-    "at": "web/src/dashboard/dashboard.js:378",
+    "at": "web/src/dashboard/dashboard.js:400",
     "placeholders": [
       "kw"
     ]
@@ -883,15 +875,15 @@
   },
   {
     "key": "Clear",
-    "at": "web/src/dashboard/dashboard.js:33"
+    "at": "web/src/dashboard/dashboard.js:30"
   },
   {
     "key": "Clock after",
-    "at": "web/src/dashboard/dashboard.js:530"
+    "at": "web/src/dashboard/dashboard.js:517"
   },
   {
     "key": "Close",
-    "at": "web/src/dashboard/dashboard.js:540"
+    "at": "web/src/dashboard/dashboard.js:527"
   },
   {
     "key": "Close details",
@@ -899,7 +891,7 @@
   },
   {
     "key": "Cloudy",
-    "at": "web/src/dashboard/dashboard.js:35"
+    "at": "web/src/dashboard/dashboard.js:32"
   },
   {
     "key": "Code & agents",
@@ -942,7 +934,7 @@
   },
   {
     "key": "Connect My Porsche",
-    "at": "web/src/dashboard/dashboard.js:384"
+    "at": "web/src/dashboard/dashboard.js:386"
   },
   {
     "key": "Connected",
@@ -977,7 +969,7 @@
   },
   {
     "key": "Cooler",
-    "at": "web/src/dashboard/dashboard.js:452"
+    "at": "web/src/dashboard/dashboard.js:465"
   },
   {
     "key": "Copied",
@@ -1028,8 +1020,12 @@
     "at": "web/src/agent/console.js:178"
   },
   {
+    "key": "Customize",
+    "at": "web/src/dashboard/dashboard.js:279"
+  },
+  {
     "key": "Dark",
-    "at": "web/src/dashboard/dashboard.js:535"
+    "at": "web/src/dashboard/dashboard.js:522"
   },
   {
     "key": "Data center",
@@ -1038,10 +1034,6 @@
   {
     "key": "Decoration only",
     "at": "web/src/editor/editor.js:1372"
-  },
-  {
-    "key": "Default",
-    "at": "web/src/dashboard/dashboard.js:508"
   },
   {
     "key": "Default camera",
@@ -1397,7 +1389,7 @@
   },
   {
     "key": "Doors",
-    "at": "web/src/dashboard/dashboard.js:486"
+    "at": "web/src/dashboard/dashboard.js:494"
   },
   {
     "key": "Doors & windows",
@@ -1441,7 +1433,7 @@
   },
   {
     "key": "Drizzle",
-    "at": "web/src/dashboard/dashboard.js:37"
+    "at": "web/src/dashboard/dashboard.js:34"
   },
   {
     "key": "Duplicate",
@@ -1628,7 +1620,7 @@
   },
   {
     "key": "Fog",
-    "at": "web/src/dashboard/dashboard.js:36"
+    "at": "web/src/dashboard/dashboard.js:33"
   },
   {
     "key": "For photos of your rooms and edits to the 3D model, connect it as a connector (Claude, ChatGPT) instead — that needs more than opening links.",
@@ -1664,7 +1656,7 @@
   },
   {
     "key": "Fuel",
-    "at": "web/src/dashboard/dashboard.js:482"
+    "at": "web/src/dashboard/dashboard.js:490"
   },
   {
     "key": "Furniture",
@@ -1697,7 +1689,7 @@
   },
   {
     "key": "Heating {temp}",
-    "at": "web/src/dashboard/dashboard.js:426",
+    "at": "web/src/dashboard/dashboard.js:439",
     "placeholders": [
       "temp"
     ]
@@ -1874,7 +1866,7 @@
   },
   {
     "key": "Jammed",
-    "at": "web/src/dashboard/dashboard.js:317"
+    "at": "web/src/dashboard/dashboard.js:294"
   },
   {
     "key": "Keep editing",
@@ -1914,7 +1906,7 @@
   },
   {
     "key": "Light",
-    "at": "web/src/dashboard/dashboard.js:535"
+    "at": "web/src/dashboard/dashboard.js:522"
   },
   {
     "key": "Light \"{id}\" has unknown type \"{type}\" (use {types})",
@@ -1954,14 +1946,14 @@
   },
   {
     "key": "Lights in {room}",
-    "at": "web/src/dashboard/dashboard.js:435",
+    "at": "web/src/dashboard/dashboard.js:448",
     "placeholders": [
       "room"
     ]
   },
   {
     "key": "Lights off",
-    "at": "web/src/dashboard/dashboard.js:427"
+    "at": "web/src/dashboard/dashboard.js:440"
   },
   {
     "key": "Lights on",
@@ -1986,7 +1978,7 @@
   },
   {
     "key": "Loading Apple Home…",
-    "at": "web/src/dashboard/dashboard.js:547"
+    "at": "web/src/dashboard/dashboard.js:534"
   },
   {
     "key": "Loading your devices…",
@@ -1994,7 +1986,7 @@
   },
   {
     "key": "Locked",
-    "at": "web/src/dashboard/dashboard.js:317"
+    "at": "web/src/dashboard/dashboard.js:294"
   },
   {
     "key": "Long-lived access token",
@@ -2017,13 +2009,6 @@
     "at": "web/src/editor/connections.js:268"
   },
   {
-    "key": "Make {name} the default",
-    "at": "web/src/dashboard/dashboard.js:512",
-    "placeholders": [
-      "name"
-    ]
-  },
-  {
     "key": "Make a new link; the current one stops working",
     "at": "web/src/agent/console.js:54"
   },
@@ -2040,7 +2025,7 @@
   },
   {
     "key": "Mileage",
-    "at": "web/src/dashboard/dashboard.js:487"
+    "at": "web/src/dashboard/dashboard.js:495"
   },
   {
     "key": "Min / max °C",
@@ -2076,7 +2061,7 @@
   },
   {
     "key": "Name",
-    "at": "web/src/dashboard/dashboard.js:498"
+    "at": "web/src/editor/editor.js:1267"
   },
   {
     "key": "Name it **House Control** and paste this address:",
@@ -2108,7 +2093,7 @@
   },
   {
     "key": "Next song",
-    "at": "web/src/dashboard/dashboard.js:370"
+    "at": "web/src/dashboard/dashboard.js:413"
   },
   {
     "key": "Nightstand",
@@ -2116,7 +2101,7 @@
   },
   {
     "key": "No",
-    "at": "web/src/dashboard/dashboard.js:484"
+    "at": "web/src/dashboard/dashboard.js:492"
   },
   {
     "key": "No bridge found by itself. Type its address below (the Hue app shows it under Settings → My Hue system).",
@@ -2140,11 +2125,11 @@
   },
   {
     "key": "No more events today",
-    "at": "web/src/dashboard/dashboard.js:356"
+    "at": "web/src/dashboard/dashboard.js:354"
   },
   {
     "key": "No open reminders.",
-    "at": "web/src/dashboard/dashboard.js:475"
+    "at": "web/src/dashboard/dashboard.js:378"
   },
   {
     "key": "No snapping",
@@ -2174,6 +2159,10 @@
     ]
   },
   {
+    "key": "Not charging",
+    "at": "web/src/dashboard/dashboard.js:401"
+  },
+  {
     "key": "Not connected",
     "at": "web/src/editor/connections.js:87"
   },
@@ -2183,19 +2172,19 @@
   },
   {
     "key": "Not responding",
-    "at": "web/src/dashboard/dashboard.js:316"
+    "at": "web/src/dashboard/dashboard.js:293"
   },
   {
     "key": "Nothing planned.",
-    "at": "web/src/dashboard/dashboard.js:469"
+    "at": "web/src/dashboard/dashboard.js:480"
   },
   {
     "key": "Nothing planned. Calendars this iPad can see show up here.",
-    "at": "web/src/dashboard/dashboard.js:469"
+    "at": "web/src/dashboard/dashboard.js:480"
   },
   {
     "key": "Nothing playing",
-    "at": "web/src/dashboard/dashboard.js:368"
+    "at": "web/src/dashboard/dashboard.js:411"
   },
   {
     "key": "Nothing selected",
@@ -2288,7 +2277,7 @@
   },
   {
     "key": "Open {room}",
-    "at": "web/src/dashboard/dashboard.js:429",
+    "at": "web/src/dashboard/dashboard.js:442",
     "placeholders": [
       "room"
     ]
@@ -2311,7 +2300,7 @@
   },
   {
     "key": "Open settings",
-    "at": "web/src/dashboard/dashboard.js:550"
+    "at": "web/src/dashboard/dashboard.js:537"
   },
   {
     "key": "Open the guide",
@@ -2379,7 +2368,7 @@
   },
   {
     "key": "Overview",
-    "at": "web/src/dashboard/dashboard.js:300"
+    "at": "web/src/dashboard/dashboard.js:277"
   },
   {
     "key": "Page Up · Page Down",
@@ -2411,7 +2400,7 @@
   },
   {
     "key": "Partly cloudy",
-    "at": "web/src/dashboard/dashboard.js:34"
+    "at": "web/src/dashboard/dashboard.js:31"
   },
   {
     "key": "Password",
@@ -2426,15 +2415,11 @@
   },
   {
     "key": "Pause",
-    "at": "web/src/dashboard/dashboard.js:369"
+    "at": "web/src/dashboard/dashboard.js:412"
   },
   {
     "key": "Pendant",
     "at": "web/src/editor/editor.js:39"
-  },
-  {
-    "key": "People",
-    "at": "web/src/dashboard/dashboard.js:302"
   },
   {
     "key": "Pick a lamp or an AC on the plan, choose its device under “Smart Life device”, then press “Save & apply”.",
@@ -2487,11 +2472,11 @@
   },
   {
     "key": "Play",
-    "at": "web/src/dashboard/dashboard.js:369"
+    "at": "web/src/dashboard/dashboard.js:412"
   },
   {
     "key": "Play on HomePod",
-    "at": "web/src/dashboard/dashboard.js:371"
+    "at": "web/src/dashboard/dashboard.js:414"
   },
   {
     "key": "Position & size, m",
@@ -2519,15 +2504,15 @@
   },
   {
     "key": "Rain",
-    "at": "web/src/dashboard/dashboard.js:38"
+    "at": "web/src/dashboard/dashboard.js:35"
   },
   {
     "key": "Range",
-    "at": "web/src/dashboard/dashboard.js:483"
+    "at": "web/src/dashboard/dashboard.js:395"
   },
   {
     "key": "Read through the unofficial interface of the My Porsche app. Porsche can change it at any time.",
-    "at": "web/src/dashboard/dashboard.js:490"
+    "at": "web/src/dashboard/dashboard.js:498"
   },
   {
     "key": "Real device",
@@ -2555,21 +2540,13 @@
   },
   {
     "key": "Reminders",
-    "at": "web/src/dashboard/dashboard.js:471"
+    "at": "web/src/dashboard/dashboard.js:482"
   },
   {
     "key": "Reminders · {count} open",
-    "at": "web/src/dashboard/dashboard.js:358",
+    "at": "web/src/dashboard/dashboard.js:377",
     "placeholders": [
       "count"
-    ]
-  },
-  {
-    "key": "Reminders {name} · {count} open",
-    "at": "web/src/dashboard/dashboard.js:358",
-    "placeholders": [
-      "count",
-      "name"
     ]
   },
   {
@@ -2578,7 +2555,7 @@
   },
   {
     "key": "Remove {name}",
-    "at": "web/src/dashboard/dashboard.js:515",
+    "at": "web/src/editor/editor.js:554",
     "placeholders": [
       "name"
     ]
@@ -2719,7 +2696,7 @@
   },
   {
     "key": "Sections",
-    "at": "web/src/dashboard/dashboard.js:307"
+    "at": "web/src/dashboard/dashboard.js:284"
   },
   {
     "key": "Selected",
@@ -2738,7 +2715,7 @@
   },
   {
     "key": "Set",
-    "at": "web/src/dashboard/dashboard.js:529"
+    "at": "web/src/dashboard/dashboard.js:516"
   },
   {
     "key": "Set it up on your iPhone",
@@ -2750,7 +2727,7 @@
   },
   {
     "key": "Settings",
-    "at": "web/src/dashboard/dashboard.js:303"
+    "at": "web/src/dashboard/dashboard.js:280"
   },
   {
     "key": "Settings and floor plans",
@@ -2765,19 +2742,12 @@
     "at": "web/src/editor/editor.js:1236"
   },
   {
-    "key": "Show My Porsche for {name}",
-    "at": "web/src/dashboard/dashboard.js:510",
-    "placeholders": [
-      "name"
-    ]
-  },
-  {
     "key": "Show QR code",
     "at": "web/src/editor/editor.js:1542"
   },
   {
     "key": "Show the dashboard",
-    "at": "web/src/dashboard/dashboard.js:415"
+    "at": "web/src/dashboard/dashboard.js:428"
   },
   {
     "key": "Show the whole floor",
@@ -2805,7 +2775,7 @@
   },
   {
     "key": "Sign out",
-    "at": "web/src/dashboard/dashboard.js:494"
+    "at": "web/src/dashboard/dashboard.js:502"
   },
   {
     "key": "Sign-in expired",
@@ -2854,7 +2824,7 @@
   },
   {
     "key": "Snow",
-    "at": "web/src/dashboard/dashboard.js:39"
+    "at": "web/src/dashboard/dashboard.js:36"
   },
   {
     "key": "Sofa",
@@ -2968,7 +2938,7 @@
   },
   {
     "key": "Tap again to unlock",
-    "at": "web/src/dashboard/dashboard.js:312"
+    "at": "web/src/dashboard/dashboard.js:289"
   },
   {
     "key": "Tap anything on the plan, or find it under Items, to edit it. “Save” keeps the plan on this iPhone and sends it to your paired computer. Coordinates are metres: x grows to the right (east), z grows downwards (south).",
@@ -3044,7 +3014,7 @@
   },
   {
     "key": "Thunderstorm",
-    "at": "web/src/dashboard/dashboard.js:40"
+    "at": "web/src/dashboard/dashboard.js:37"
   },
   {
     "key": "Tick it for a room button: one tap on, the next tap off.",
@@ -3075,7 +3045,7 @@
   },
   {
     "key": "Today",
-    "at": "web/src/dashboard/dashboard.js:287"
+    "at": "web/src/dashboard/dashboard.js:264"
   },
   {
     "key": "Toggle everything",
@@ -3087,7 +3057,7 @@
   },
   {
     "key": "Tomorrow",
-    "at": "web/src/dashboard/dashboard.js:288"
+    "at": "web/src/dashboard/dashboard.js:265"
   },
   {
     "key": "Too small to split",
@@ -3099,7 +3069,7 @@
   },
   {
     "key": "Town for the weather",
-    "at": "web/src/dashboard/dashboard.js:528"
+    "at": "web/src/dashboard/dashboard.js:515"
   },
   {
     "key": "Try again",
@@ -3159,11 +3129,11 @@
   },
   {
     "key": "Unknown",
-    "at": "web/src/dashboard/dashboard.js:317"
+    "at": "web/src/dashboard/dashboard.js:294"
   },
   {
     "key": "Unlocked",
-    "at": "web/src/dashboard/dashboard.js:317"
+    "at": "web/src/dashboard/dashboard.js:294"
   },
   {
     "key": "unsaved changes",
@@ -3256,11 +3226,11 @@
   },
   {
     "key": "Warmer",
-    "at": "web/src/dashboard/dashboard.js:454"
+    "at": "web/src/dashboard/dashboard.js:467"
   },
   {
     "key": "Weather for {name}",
-    "at": "web/src/dashboard/dashboard.js:526",
+    "at": "web/src/dashboard/dashboard.js:513",
     "placeholders": [
       "name"
     ]

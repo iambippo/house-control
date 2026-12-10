@@ -9,7 +9,7 @@
 import {
   createElement, House, Thermometer, Zap, LayoutGrid, Box, Calendar, ListChecks, Lock, LockOpen,
   Coffee, Sofa, Moon, LogOut, Sparkles, BedDouble, Bath, Monitor, Lightbulb, DoorClosed, ChevronRight,
-  Minus, Plus, X, Check, Droplets, Plug, Users, Trash2, ShieldCheck, Star,
+  Minus, Plus, X, Check, Droplets, Plug, ShieldCheck, SlidersHorizontal,
   Car, BatteryCharging, Music, Play, Pause, SkipForward, Airplay, Sun, CloudSun, Cloud, CloudFog, CloudDrizzle, CloudRain, CloudSnow, CloudLightning, MoonStar,
 } from 'lucide';
 import { h } from '../ui/dom.js';
@@ -20,12 +20,9 @@ import './dashboard.css';
 const ico = (node, size = 20, stroke = 1.8) =>
   createElement(node, { width: size, height: size, 'stroke-width': stroke, 'aria-hidden': 'true' });
 
-const USERS_KEY = 'house.dashboard.users';
-const USER_KEY = 'house.dashboard.user';
 const THEME_KEY = 'house.dashboard.theme';
 const PLACE_KEY = 'house.dashboard.place';
 const IDLE_KEY = 'house.dashboard.idleMinutes';
-const CAR_KEY = 'house.dashboard.carPeople';
 
 // Weather from Open-Meteo (open-meteo.com): free, no account or key, CC BY 4.0. WMO weather
 // codes → an icon and a word.
@@ -102,37 +99,34 @@ const SAMPLE = {
 const SAMPLE_EVENTS = () => {
   const at = (days, hh, mm) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hh, mm, 0, 0); return d.getTime(); };
   return [{ id: 'e1', title: 'Abendessen mit Freunden', start: at(0, 18, 30), end: at(0, 20, 0), calendar: 'Familie', color: '#2f9e5b' },
-    { id: 'e2', title: 'Zahnarzt', start: at(1, 8, 15), end: at(1, 9, 0), calendar: 'Christa', color: '#7a5cd6' }];
+    { id: 'e3', title: 'Müll rausstellen', start: at(0, 0, 0), end: at(1, 0, 0), allDay: true, calendar: 'Zuhause', color: '#d08a1e' },
+    { id: 'e2', title: 'Zahnarzt', start: at(1, 8, 15), end: at(1, 9, 0), calendar: 'Philipp', color: '#7a5cd6' },
+    { id: 'e4', title: 'Training', start: at(1, 18, 0), end: at(1, 19, 30), calendar: 'Philipp', color: '#7a5cd6' }];
 };
 const SAMPLE_CARS = [{ vin: 'sample', name: 'Taycan', engine: 'BEV', battery: 78, range: 312, charging: true, power: 10.5, target: 80, locked: true, mileage: 18420 }];
 
 const SAMPLE_REMINDERS = [
-  { id: 'r1', title: 'Milch kaufen', list: 'Einkauf' }, { id: 'r2', title: 'Paket abholen', list: 'Philipp' },
-  { id: 'r3', title: 'Filter Dunstabzug wechseln', list: 'Christa' },
+  { id: 'r1', title: 'Wocheneinkauf', list: 'Einkauf' }, { id: 'r1a', title: 'Milch', list: 'Einkauf' },
+  { id: 'r1b', title: 'Brot', list: 'Einkauf' }, { id: 'r1c', title: 'Kaffeebohnen', list: 'Einkauf' },
+  { id: 'r2', title: 'Paket abholen', list: 'Philipp' }, { id: 'r3', title: 'Filter Dunstabzug wechseln', list: 'Zuhause' },
 ];
 
 export function mountDashboard(root, { onOpen3D, onSettings }) {
   let home = null;
   let events = [];
   let reminders = [];
-  let users = read(USERS_KEY, []);
-  let user = read(USER_KEY, users[0] || null);
   let theme = read(THEME_KEY, 'system');
   let place = read(PLACE_KEY, null);
   let idleMinutes = read(IDLE_KEY, 5);
   let weather = null;
-  // People who see My Porsche on the dashboard (it is their account), and what it said last.
-  let carPeople = read(CAR_KEY, []);
   let porsche = null; // { signedIn, cars, error }
   let music = null; // { playing, title, artist, output } | { denied }
   let resting = false; // the screensaver's clock is showing
   let pendingUnlock = 0;
-  let sheet = null; // { kind: 'room', id } | { kind: 'events' } | { kind: 'reminders' } | { kind: 'people' }
+  let sheet = null; // { kind: 'room', id } | { kind: 'events' } | { kind: 'reminders' } | { kind: 'car' } | { kind: 'customize' }
 
   const el = h('div.dash');
   root.append(el);
-
-  const others = () => users.filter((u) => u !== user);
 
   async function load() {
     if (!isNative) { home = home || structuredClone(SAMPLE); render(); return; }
@@ -141,20 +135,17 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   }
   async function loadCalendar() {
     if (!isNative) {
-      const hidden = others();
-      const shown = (x) => !hidden.some((o) => (x.calendar || x.list || '').toLowerCase().includes(o.toLowerCase()));
-      events = SAMPLE_EVENTS().filter(shown);
+      events = SAMPLE_EVENTS();
       reminders = reminders.length ? reminders : SAMPLE_REMINDERS.map((r) => ({ ...r }));
-      reminders.forEach((r) => { r.hidden = !shown(r); });
       render();
       return;
     }
     try {
       await call('calendar.access');
-      const [e, r] = await Promise.all([call('calendar.events', { hide: others() }), call('calendar.reminders', { hide: others() })]);
+      const [e, r] = await Promise.all([call('calendar.events'), call('calendar.reminders')]);
       events = e.events || [];
       reminders = r.reminders || [];
-    } catch { /* no access: the tiles say so */ }
+    } catch { /* no access: the cards say so */ }
     render();
   }
 
@@ -213,17 +204,10 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
       try { await call('calendar.complete', { id: r.id, done: r.done }); } catch (e) { toast(e.message); }
     }
   }
-  const showsCar = () => Boolean(user) && carPeople.includes(user);
   async function loadCar() {
-    if (!showsCar()) { render(); return; }
     if (!isNative) { porsche = { signedIn: true, cars: SAMPLE_CARS }; render(); return; }
     try { porsche = await call('porsche.status'); } catch (e) { porsche = { signedIn: true, error: e.message }; }
     render();
-  }
-  function toggleCarPerson(name) {
-    carPeople = carPeople.includes(name) ? carPeople.filter((p) => p !== name) : [...carPeople, name];
-    write(CAR_KEY, carPeople);
-    loadCar();
   }
   async function loadMusic() {
     if (!isNative) { music = { playing: true, title: 'Sunday Morning', artist: 'Maroon 5', output: 'HomePod Wohnzimmer' }; render(); return; }
@@ -243,10 +227,9 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     render();
   }
   function rest() {
-    if (resting || sheet?.kind === 'people') return;
+    if (resting || sheet?.kind === 'customize') return;
     resting = true;
     sheet = null;
-    if (users.length && user !== users[0]) { user = users[0]; write(USER_KEY, user); loadCalendar(); loadCar(); }
     render();
   }
   function wake() { resting = false; render(); }
@@ -257,18 +240,12 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   };
   el.addEventListener('pointerdown', touched, { capture: true });
 
-  function pickUser(name) {
-    user = name;
-    write(USER_KEY, user);
-    haptic('light');
-    loadCalendar();
-    loadCar();
-  }
   function setTheme(next) {
     theme = next;
     write(THEME_KEY, theme);
     render();
   }
+  const open = (next) => () => { sheet = next; render(); };
 
   // ——— Pieces ———
   let toastTimer;
@@ -281,12 +258,12 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   }
 
   const time = (ms) => new Date(ms).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  const dayOffset = (ms) => Math.round((new Date(ms).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
   const dayLabel = (ms) => {
-    const d = new Date(ms); const today = new Date();
-    const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(today).setHours(0, 0, 0, 0)) / 86400000);
+    const diff = dayOffset(ms);
     if (diff === 0) return t('Today');
     if (diff === 1) return t('Tomorrow');
-    return d.toLocaleDateString(locale, { weekday: 'short' });
+    return new Date(ms).toLocaleDateString(locale, { weekday: 'short' });
   };
   const deg = (v) => (v == null ? '–' : `${formatNumber(v, 1)}°`);
 
@@ -299,7 +276,7 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     const nav = [
       [House, t('Overview'), null, true],
       [Box, t('3D house'), onOpen3D],
-      [Users, t('People'), () => { sheet = { kind: 'people' }; render(); }],
+      [SlidersHorizontal, t('Customize'), open({ kind: 'customize' })],
       [LayoutGrid, t('Settings'), onSettings],
     ];
     return h('aside.dash-side',
@@ -317,7 +294,8 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     return { locked: t('Locked'), unlocked: t('Unlocked'), jammed: t('Jammed'), unknown: t('Unknown') }[lock.state];
   }
 
-  function header() {
+  // The top: the clock and the date on the left, the weather on the right, the house at a glance under the date.
+  function top() {
     const rooms = home?.rooms || [];
     const temps = rooms.map((r) => r.temperature).filter((v) => v != null);
     const hums = rooms.map((r) => r.humidity).filter((v) => v != null);
@@ -330,94 +308,135 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
       [Lightbulb, tn(on, '{n} light on', '{n} lights on')],
     ].filter(Boolean);
     const now = new Date();
-    return h('div.dash-top',
-      h('div',
-        h('div.dash-date', now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })),
-        h('div.dash-chips', chips.map(([node, text]) => h('span.dash-chip', ico(node, 15, 2), text)))),
-      users.length > 0 && h('div.dash-users', { role: 'group', 'aria-label': t('People') }, users.map((name, i) =>
-        h('button.dash-user', { type: 'button', 'aria-pressed': String(name === user), onclick: () => pickUser(name) },
-          h('span.dash-avatar', { vars: { '--hue': String((i * 110 + 210) % 360) } }, name.slice(0, 1).toUpperCase()), name))));
+    const look = weather && weatherLook(weather.code, weather.day);
+    return h('header.dash-top',
+      h('div.dash-time',
+        h('h1', now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })),
+        h('div',
+          h('div.dash-date', now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })),
+          h('div.dash-chips', chips.map(([node, text]) => h('span.dash-chip', ico(node, 14, 2), text))))),
+      weather && h('div.dash-weather',
+        ico(look[0], 44, 1.4),
+        h('div', h('span.dash-big', deg(weather.temp)),
+          h('small', `${look[1]} · ${deg(weather.max)} / ${deg(weather.min)}${weather.rain != null ? ` · ${t('{n} % rain', { n: weather.rain })}` : ''}`))));
   }
 
   function scenes() {
     const list = (home?.scenes || []).slice(0, 4);
     if (!list.length) return null;
     return h('div.dash-scenes', list.map((s) =>
-      h('button.dash-scene', { type: 'button', onclick: () => runScene(s) }, ico(sceneIcon(s.name), 19), s.name)));
+      h('button.dash-scene', { type: 'button', onclick: () => runScene(s) }, ico(sceneIcon(s.name), 18), h('span', s.name))));
   }
 
-  function banners() {
-    const next = events[0];
-    const open = reminders.filter((r) => !r.done && !r.hidden).length;
-    const car = showsCar() && carBanner();
-    const tune = musicBanner();
-    return h('div.dash-banners', { 'data-count': String(2 + Boolean(car) + Boolean(tune)) },
-      h('button.dash-banner', { type: 'button', onclick: () => { sheet = { kind: 'events' }; render(); } },
-        ico(Calendar, 18), h('span', next ? `${dayLabel(next.start)} ${next.allDay ? '' : time(next.start)} · ${next.title}` : t('No more events today')), ico(ChevronRight, 16, 2)),
-      h('button.dash-banner', { type: 'button', onclick: () => { sheet = { kind: 'reminders' }; render(); } },
-        ico(ListChecks, 18), h('span', user ? t('Reminders {name} · {count} open', { name: user, count: open }) : t('Reminders · {count} open', { count: open })), ico(ChevronRight, 16, 2)),
-      car, tune);
+  // A card: a title row (tapping it opens the sheet with everything) and its content.
+  function card(cls, icon, title, onOpen, ...content) {
+    return cardWith(cls, icon, title, null, onOpen, ...content);
+  }
+  function cardWith(cls, icon, title, count, onOpen, ...content) {
+    return h(`section.dash-card.${cls}`,
+      h('button.dash-card-head', { type: 'button', onclick: onOpen }, ico(icon, 17, 2), h('span', title),
+        count != null && h('b.dash-count', String(count)), ico(ChevronRight, 15, 2)),
+      h('div.dash-card-body', content));
+  }
+
+  // Today and tomorrow, grouped by day; all-day events first.
+  function eventRows(list) {
+    const out = [];
+    let lastDay = null;
+    for (const e of list) {
+      const day = dayLabel(e.start);
+      if (day !== lastDay) { out.push(h('div.dash-day', day)); lastDay = day; }
+      out.push(h('div.dash-event', { vars: { '--c': e.color || 'var(--muted)' } },
+        h('span.dash-event-time', { class: e.allDay ? 'dash-event-time all' : 'dash-event-time' }, e.allDay ? t('all day') : time(e.start)),
+        h('span.dash-event-text', h('b', e.title), h('small', e.allDay ? e.calendar : `${time(e.start)}–${time(e.end)} · ${e.calendar}`))));
+    }
+    return out;
+  }
+  function calendarCard() {
+    const list = [...events].sort((a, b) => dayOffset(a.start) - dayOffset(b.start) || (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.start - b.start);
+    return card('dash-cal', Calendar, t('Calendar'), open({ kind: 'events' }),
+      list.length ? eventRows(list) : h('p.dash-empty', t('No more events today')));
+  }
+
+  // Reminders by list, in the order the list keeps them, so a reminder's sub-items stay under it.
+  function reminderRows(list, compact) {
+    const groups = new Map();
+    for (const r of list) {
+      if (!groups.has(r.list)) groups.set(r.list, []);
+      groups.get(r.list).push(r);
+    }
+    const out = [];
+    for (const [name, items] of groups) {
+      out.push(h('div.dash-day', name));
+      for (const r of items) {
+        out.push(h('button.dash-check', { type: 'button', role: 'checkbox', 'aria-checked': String(Boolean(r.done)), class: compact ? 'dash-check compact' : 'dash-check', onclick: () => completeReminder(r) },
+          h('span.dash-box', r.done && ico(Check, 12, 3)), h('span', r.title),
+          r.due && h('small', dayLabel(r.due))));
+      }
+    }
+    return out;
+  }
+  function remindersCard() {
+    // Ticked off ones stay (struck through) until the next reload, so a wrong tap can be undone.
+    return cardWith('dash-rem', ListChecks, t('Reminders'), reminders.filter((r) => !r.done).length, open({ kind: 'reminders' }),
+      reminders.length ? reminderRows(reminders, true) : h('p.dash-empty', t('No open reminders.')));
+  }
+
+  // My Porsche: charge as a bar, range, and whether it charges and is locked.
+  function carCard() {
+    if (!porsche) return null;
+    if (!porsche.signedIn) {
+      return h('section.dash-card.dash-car',
+        h('button.dash-connect', { type: 'button', onclick: () => post('porsche.login') }, ico(Car, 22), h('span', t('Connect My Porsche')), ico(ChevronRight, 16, 2)));
+    }
+    const c = porsche.cars?.[0];
+    if (!c) return card('dash-car', Car, 'My Porsche', open({ kind: 'car' }), h('p.dash-empty', porsche.error || t('No car found')));
+    const level = c.battery ?? c.fuel;
+    const low = level != null && level < 20;
+    return card('dash-car', Car, c.name, open({ kind: 'car' }),
+      h('div.dash-car-main',
+        h('span.dash-car-level', level != null ? `${level}` : '–', h('small', '%')),
+        h('span.dash-car-range', c.range != null ? `${formatNumber(c.range)} km` : '', h('small', c.battery != null ? t('Range') : ''))),
+      level != null && h('div.dash-bar', { 'data-low': String(low), 'data-charging': String(Boolean(c.charging)) },
+        h('span', { vars: { '--v': `${Math.max(0, Math.min(100, level))}%` } }),
+        c.target != null && h('i', { vars: { '--t': `${c.target}%` }, title: t('Charge limit') })),
+      h('div.dash-car-tags',
+        c.charging ? h('span.dash-tag.on', ico(Zap, 13, 2.2), t('charging {kw} kW', { kw: formatNumber(c.power ?? 0, 1) }))
+          : c.charging === false && h('span.dash-tag', t('Not charging')),
+        c.locked != null && h('span.dash-tag', { class: c.locked ? 'dash-tag' : 'dash-tag warn' }, ico(c.locked ? Lock : LockOpen, 13, 2.2), c.locked ? t('Locked') : t('Unlocked'))),
+      (c.target != null || c.mileage != null) && h('small.dash-car-foot', [
+        c.target != null && `${t('Charge limit')} ${c.target} %`, c.mileage != null && `${formatNumber(c.mileage)} km`].filter(Boolean).join(' · ')));
   }
 
   // What the iPad plays, sent to the HomePods with AirPlay (Apple Home lets no app play on them).
-  function musicBanner() {
+  function musicCard() {
     if (!music || music.denied) return null;
     const btn = (node, label, onclick) => h('button.dash-mini', { type: 'button', 'aria-label': label, onclick }, ico(node, 17, 2));
-    return h('div.dash-banner.dash-music',
+    return h('section.dash-card.dash-music',
       ico(Music, 18),
-      h('span', music.title ? [music.title, music.artist, music.output].filter(Boolean).join(' · ') : t('Nothing playing')),
+      h('span.dash-music-text', h('b', music.title || t('Nothing playing')), h('small', [music.artist, music.output].filter(Boolean).join(' · '))),
       btn(music.playing ? Pause : Play, music.playing ? t('Pause') : t('Play'), () => musicCommand(music.playing ? 'pause' : 'play')),
       btn(SkipForward, t('Next song'), () => musicCommand('next')),
       btn(Airplay, t('Play on HomePod'), () => post('music.outputs')));
   }
 
-  // My Porsche: the first car's charge and range, and whether it is charging.
   function carSummary(c) {
     const level = c.battery ?? c.fuel;
     return [c.name, level != null && `${level} %`, c.range != null && `${formatNumber(c.range)} km`,
       c.charging && t('charging {kw} kW', { kw: formatNumber(c.power ?? 0, 1) })].filter(Boolean).join(' · ');
   }
-  function carBanner() {
-    if (!porsche) return null;
-    if (!porsche.signedIn) {
-      return h('button.dash-banner', { type: 'button', onclick: () => post('porsche.login') },
-        ico(Car, 18), h('span', t('Connect My Porsche')), ico(ChevronRight, 16, 2));
-    }
-    const c = porsche.cars?.[0];
-    return h('button.dash-banner', { type: 'button', onclick: () => { sheet = { kind: 'car' }; render(); } },
-      ico(c?.charging ? BatteryCharging : Car, 18),
-      h('span', c ? carSummary(c) : porsche.error || t('No car found')), ico(ChevronRight, 16, 2));
-  }
-
-  function clock() {
-    const rooms = home?.rooms || [];
-    const temps = rooms.map((r) => r.temperature).filter((v) => v != null);
-    const now = new Date();
-    return h('div.dash-clock',
-      h('div', h('h1', now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })),
-        h('div.dash-sub', `${now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })} · ${home?.home || ''}`)),
-      weatherBlock() || (temps.length > 0 && h('div.dash-inside',
-        h('span.dash-big', deg(temps.reduce((a, b) => a + b, 0) / temps.length)),
-        h('small', t('Average inside')))));
-  }
-  function weatherBlock() {
-    if (!weather) return null;
-    const [node, word] = weatherLook(weather.code, weather.day);
-    return h('div.dash-inside',
-      h('span.dash-weather', ico(node, 48, 1.4), h('span.dash-big', deg(weather.temp))),
-      h('small', `${word} · ${deg(weather.max)} / ${deg(weather.min)}${weather.rain != null ? ` · ${t('{n} % rain', { n: weather.rain })}` : ''} · ${place.name}`));
-  }
 
   // The screensaver: a quiet clock with the weather and what comes next. A tap wakes the dashboard.
   function restView() {
     const now = new Date();
-    const next = events[0];
+    const next = events.find((e) => !e.allDay && e.end > Date.now()) || events[0];
+    const car = porsche?.cars?.[0];
     return h('button.dash-rest', { type: 'button', 'aria-label': t('Show the dashboard'), onclick: wake },
       h('span.dash-rest-time', now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })),
       h('span.dash-rest-date', now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })),
-      showsCar() && porsche?.cars?.[0] && h('span.dash-rest-next', carSummary(porsche.cars[0])),
       weather && h('span.dash-rest-weather', ico(weatherLook(weather.code, weather.day)[0], 28, 1.5), `${deg(weather.temp)} · ${weatherLook(weather.code, weather.day)[1]}`),
-      next && h('span.dash-rest-next', `${dayLabel(next.start)} ${next.allDay ? '' : time(next.start)} · ${next.title}`));
+      next && h('span.dash-rest-next', `${dayLabel(next.start)} ${next.allDay ? '' : time(next.start)} · ${next.title}`),
+      car && h('span.dash-rest-next', carSummary(car)));
   }
 
   function roomCard(room) {
@@ -426,9 +445,9 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     const status = lights.length === 0 ? (room.climate ? t('Heating {temp}', { temp: deg(room.climate.target) }) : '')
       : on ? tn(on, '{n} light on', '{n} lights on') : t('Lights off');
     return h('div.dash-room', { 'data-on': String(on > 0) },
-      h('button.dash-room-open', { type: 'button', 'aria-label': t('Open {room}', { room: room.name }), onclick: () => { sheet = { kind: 'room', id: room.id }; render(); } }),
+      h('button.dash-room-open', { type: 'button', 'aria-label': t('Open {room}', { room: room.name }), onclick: open({ kind: 'room', id: room.id }) }),
       h('div.dash-room-top',
-        h('span.dash-room-icon', ico(roomIcon(room.name), 22)),
+        h('span.dash-room-icon', ico(roomIcon(room.name), 20)),
         h('span.dash-room-temp', h('span', deg(room.temperature)), room.humidity != null && h('small', `${Math.round(room.humidity)} %`))),
       h('div.dash-room-bottom',
         h('span', h('b', room.name), h('small', status)),
@@ -463,16 +482,11 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
       ];
     } else if (sheet.kind === 'events') {
       title = t('Calendar');
-      body = events.length ? events.map((e) => h('div.dash-row',
-        h('span', h('i.dash-dot', { vars: { '--c': e.color || 'currentColor' } }), h('b', e.title)),
-        h('small', `${dayLabel(e.start)} ${e.allDay ? t('all day') : `${time(e.start)}–${time(e.end)}`} · ${e.calendar}`)))
+      body = events.length ? eventRows(events)
         : h('p.dash-empty', isNative ? t('Nothing planned. Calendars this iPad can see show up here.') : t('Nothing planned.'));
     } else if (sheet.kind === 'reminders') {
       title = t('Reminders');
-      const shown = reminders.filter((r) => !r.hidden);
-      body = shown.length ? shown.map((r) => h('button.dash-check', { type: 'button', role: 'checkbox', 'aria-checked': String(Boolean(r.done)), onclick: () => completeReminder(r) },
-        h('span.dash-box', r.done && ico(Check, 14, 3)), h('span', r.title), h('small', r.list)))
-        : h('p.dash-empty', t('No open reminders.'));
+      body = reminders.length ? reminderRows(reminders, false) : h('p.dash-empty', t('No open reminders.'));
     } else if (sheet.kind === 'car') {
       title = 'My Porsche';
       const row = (label, value) => value != null && h('div.dash-row', h('span', label), h('b', value));
@@ -493,30 +507,9 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
           porsche = { signedIn: false }; sheet = null; render();
         } }, t('Sign out'))),
       ].filter(Boolean);
-    } else if (sheet.kind === 'people') {
-      title = t('People');
-      const input = h('input', { type: 'text', placeholder: t('Name'), 'aria-label': t('Name'), maxlength: '24' });
-      const add = () => {
-        const name = input.value.trim();
-        if (!name || users.includes(name)) return;
-        users = [...users, name];
-        write(USERS_KEY, users);
-        if (!user) pickUser(name); else render();
-      };
+    } else if (sheet.kind === 'customize') {
+      title = t('Customize');
       body = [
-        h('p.dash-empty', t('Calendars and reminder lists named after someone else are hidden while one person is chosen. Shared ones always show.')),
-        ...users.map((name, i) => h('div.dash-row', h('span', h('b', name), i === 0 && h('small', ` · ${t('Default')}`)),
-          h('span.dash-row-end',
-            h('button.dash-icon-btn', { type: 'button', 'aria-pressed': String(carPeople.includes(name)), 'aria-label': t('Show My Porsche for {name}', { name }),
-              onclick: () => { toggleCarPerson(name); render(); } }, ico(Car, 18)),
-            i > 0 && h('button.dash-icon-btn', { type: 'button', 'aria-label': t('Make {name} the default', { name }), onclick: () => {
-              users = [name, ...users.filter((u) => u !== name)]; write(USERS_KEY, users); render();
-            } }, ico(Star, 18)),
-            h('button.dash-icon-btn', { type: 'button', 'aria-label': t('Remove {name}', { name }), onclick: () => {
-              users = users.filter((u) => u !== name); write(USERS_KEY, users);
-              if (user === name) pickUser(users[0] || null); else render();
-            } }, ico(Trash2, 18))))),
-        h('form.dash-row', { onsubmit: (ev) => { ev.preventDefault(); add(); } }, input, h('button.dash-pill', { type: 'submit' }, t('Add'))),
         h('form.dash-row', { onsubmit: async (ev) => {
           ev.preventDefault();
           const name = ev.currentTarget.querySelector('input').value.trim();
@@ -548,7 +541,9 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     const main = home.connected === false
       ? h('div.dash-empty-page', h('p', t('Apple Home is not connected yet.')),
         h('button.dash-pill', { type: 'button', onclick: () => post('openSettings') }, t('Open settings')))
-      : [header(), scenes(), banners(), clock(), h('div.dash-rooms', (home.rooms || []).slice(0, 6).map(roomCard))];
+      : [top(), scenes(),
+        h('div.dash-cards', calendarCard(), remindersCard(), h('div.dash-stack', carCard(), musicCard())),
+        h('div.dash-rooms', (home.rooms || []).slice(0, 6).map(roomCard))];
     el.replaceChildren(...[sidebar(), h('main.dash-main', main), sheetView(), toastEl].filter(Boolean));
   }
 
