@@ -198,11 +198,15 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     render();
     send(light.id, { on });
   }
+  // A room's switch turns its lamps on and off; outlets (plugs, switches) keep their state and are
+  // only switched one by one in the room view.
+  const lampsOf = (room) => (room.lights || []).filter((l) => !l.outlet);
   function setRoom(room, on) {
     haptic('medium');
-    room.lights.forEach((l) => { l.on = on; });
+    const lamps = lampsOf(room);
+    lamps.forEach((l) => { l.on = on; });
     render();
-    room.lights.forEach((l) => send(l.id, { on }));
+    lamps.forEach((l) => send(l.id, { on }));
   }
   function setBrightness(light, value) {
     light.brightness = value;
@@ -490,7 +494,7 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   }
 
   function roomCard(room) {
-    const lights = room.lights || [];
+    const lights = lampsOf(room);
     const on = lights.filter((l) => l.on).length;
     const status = lights.length === 0 ? (room.climate ? t('Heating {temp}', { temp: deg(room.climate.target) }) : '')
       : on ? tn(on, '{n} light on', '{n} lights on') : t('Lights off');
