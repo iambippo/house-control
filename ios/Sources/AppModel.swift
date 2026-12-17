@@ -73,6 +73,11 @@ final class AppModel {
     @ObservationIgnored private var pollTimer: Timer?
     @ObservationIgnored private var bannerTask: Task<Void, Never>?
     @ObservationIgnored private var pageReady = false
+    /// The wall dashboard covers the 3D house. It reads Apple Home itself (with HomeKit's own change
+    /// notifications), so the 3D house's polling rests meanwhile and the radio can sleep.
+    @ObservationIgnored private var dashboardInFront = false
+    /// The screen's brightness before the dashboard's clock dimmed it, to put back on a touch.
+    @ObservationIgnored private var brightnessBeforeDim: CGFloat?
     @ObservationIgnored private var active = false
     /// A device a widget asked to show before the page was up.
     @ObservationIgnored private var pendingDevice: String?
@@ -273,13 +278,14 @@ final class AppModel {
             sync.stop()
             pollTimer?.invalidate()
             pollTimer = nil
+            dimScreen(false)
         }
     }
 
     private func startPolling() {
         pollTimer?.invalidate()
         pollTimer = nil
-        guard active, pageReady, hub.canPoll else { return }
+        guard active, pageReady, !dashboardInFront, hub.canPoll else { return }
         poll()
         pollTimer = Timer.scheduledTimer(withTimeInterval: 12, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
@@ -287,6 +293,7 @@ final class AppModel {
     }
 
     private func poll() {
+        guard !dashboardInFront else { return }
         Task { @MainActor in
             guard let update = await hub.poll() else { return }
             web.call("applyRemote", update)
@@ -349,14 +356,30 @@ final class AppModel {
         }
     }
 
+    /// The dashboard's clock turns the backlight down, the biggest draw on a wall iPad;
+    /// a touch, leaving the app or the 3D house puts the brightness back as it was.
+    private func dimScreen(_ on: Bool) {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        guard let screen = scene?.screen else { return }
+        if on {
+            if brightnessBeforeDim == nil { brightnessBeforeDim = screen.brightness }
+            screen.brightness = min(screen.brightness, 0.08)
+        } else if let before = brightnessBeforeDim {
+            brightnessBeforeDim = nil
+            screen.brightness = before
+        }
+    }
+
     /// The dashboard's requests: Apple Home's rooms, locks and scenes, calendars and reminders.
     private func handleDashboard(_ message: [String: Any]) {
         let others = message["hide"] as? [String] ?? []
         switch message["type"] as? String {
         case "dashboard.snapshot":
+            // `fresh` asks every accessory again; otherwise the values HomeKit's notifications keep are used.
+            let fresh = message["fresh"] as? Bool ?? true
             Task { @MainActor in
                 homeKitService.watchDashboard()
-                web.reply(to: message, await homeKitService.dashboard())
+                web.reply(to: message, await homeKitService.dashboard(fresh: fresh))
             }
         case "dashboard.send":
             guard let id = message["id"] as? String, let patch = message["patch"] as? [String: Any] else { return }
@@ -381,6 +404,11 @@ final class AppModel {
         case "dashboard.keepAwake":
             // A dashboard on the wall stays lit; the iPad's own Auto-Lock comes back when it is off.
             UIApplication.shared.isIdleTimerDisabled = message["on"] as? Bool ?? false
+        case "dashboard.shown":
+            dashboardInFront = message["on"] as? Bool ?? false
+            startPolling()
+        case "dashboard.dim":
+            dimScreen(message["on"] as? Bool ?? false)
         case "calendar.access":
             Task { @MainActor in web.reply(to: message, await calendars.requestAccess()) }
         case "calendar.events":

@@ -23,6 +23,7 @@ const ico = (node, size = 20, stroke = 1.8) =>
 const THEME_KEY = 'house.dashboard.theme';
 const PLACE_KEY = 'house.dashboard.place';
 const IDLE_KEY = 'house.dashboard.idleMinutes';
+const SLEEP_KEY = 'house.dashboard.sleepMinutes';
 const HIDDEN_KEY = 'house.dashboard.hiddenRooms';
 const CALENDARS_KEY = 'house.dashboard.calendars';
 const LISTS_KEY = 'house.dashboard.reminderLists';
@@ -125,6 +126,8 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   let theme = read(THEME_KEY, 'system');
   let place = read(PLACE_KEY, null);
   let idleMinutes = read(IDLE_KEY, 5);
+  // Minutes the dim clock shows before the iPad's own Auto-Lock may turn the screen off (0: never).
+  let sleepMinutes = read(SLEEP_KEY, 30);
   let weather = null;
   // Rooms left off the start page (by name). Until it is set, a staircase is left off.
   let hiddenRooms = read(HIDDEN_KEY, null);
@@ -156,15 +159,19 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   let porsche = null; // { signedIn, cars, error }
   let music = null; // { playing, title, artist, output } | { denied }
   let resting = false; // the screensaver's clock is showing
+  let homeStale = false; // Apple Home changed while the clock showed; read it again on waking
+  let musicStale = false;
   let pendingUnlock = 0;
   let sheet = null; // { kind: 'room', id } | { kind: 'events' } | { kind: 'reminders' } | { kind: 'car' } | { kind: 'customize' }
 
   const el = h('div.dash');
   root.append(el);
 
-  async function load() {
+  // `fresh` asks every accessory again; a change HomeKit reported only needs the values it keeps.
+  async function load(fresh = false) {
     if (!isNative) { home = home || structuredClone(SAMPLE); render(); return; }
-    try { home = await call('dashboard.snapshot'); } catch (e) { home = { connected: false, error: e.message }; }
+    homeStale = false;
+    try { home = await call('dashboard.snapshot', { fresh }); } catch (e) { home = { connected: false, error: e.message }; }
     render();
   }
   async function loadCalendar() {
@@ -252,6 +259,7 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     render();
   }
   async function loadMusic() {
+    musicStale = false;
     if (!isNative) { music = { playing: true, title: 'Sunday Morning', artist: 'Maroon 5', output: 'HomePod Wohnzimmer' }; render(); return; }
     try { music = await call('music.nowPlaying'); } catch { music = null; }
     render();
@@ -268,13 +276,27 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     try { weather = await fetchWeather(place); } catch { /* keep the last one */ }
     render();
   }
+  // The clock dims the screen; after a while longer the iPad's Auto-Lock may turn it off.
+  let sleepTimer;
   function rest() {
     if (resting || sheet?.kind === 'customize') return;
     resting = true;
     sheet = null;
+    post('dashboard.dim', { on: true });
+    clearTimeout(sleepTimer);
+    if (sleepMinutes > 0) sleepTimer = setTimeout(() => post('dashboard.keepAwake', { on: false }), sleepMinutes * 60000);
     render();
   }
-  function wake() { resting = false; render(); }
+  function wake() {
+    clearTimeout(sleepTimer);
+    post('dashboard.keepAwake', { on: true });
+    if (!resting) return;
+    resting = false;
+    post('dashboard.dim', { on: false });
+    render();
+    if (homeStale) load(true);
+    if (musicStale) loadMusic();
+  }
   let idleTimer;
   const touched = () => {
     clearTimeout(idleTimer);
@@ -592,6 +614,9 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
         h('div.dash-row', h('b', t('Clock after')), h('span.dash-seg', [2, 5, 15, 0].map((m) =>
           h('button', { type: 'button', 'aria-pressed': String(idleMinutes === m), onclick: () => { idleMinutes = m; write(IDLE_KEY, m); touched(); render(); } },
             m ? t('{n} min', { n: m }) : t('Never'))))),
+        idleMinutes > 0 && h('div.dash-row', h('b', t('Screen off after the clock')), h('span.dash-seg', [15, 30, 60, 0].map((m) =>
+          h('button', { type: 'button', 'aria-pressed': String(sleepMinutes === m), onclick: () => { sleepMinutes = m; write(SLEEP_KEY, m); render(); } },
+            m ? t('{n} min', { n: m }) : t('Never'))))),
         (home?.rooms || []).length > 0 && h('div.dash-day', t('Rooms on the start page')),
         ...(home?.rooms || []).map((r) => h('div.dash-row', h('span', ico(roomIcon(r.name), 18), h('b', r.name)),
           toggle(!isHidden(r), r.name, () => toggleRoom(r)))),
@@ -625,24 +650,32 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
     el.replaceChildren(...[sidebar(), h('main.dash-main', main), sheetView(), toastEl].filter(Boolean));
   }
 
-  incoming.dashboardChanged = () => load();
+  // While the clock shows, the rooms and the music are not on screen: note the change, read it on waking.
+  incoming.dashboardChanged = () => { if (resting || el.hidden) homeStale = true; else load(); };
   incoming.porscheChanged = () => loadCar();
-  incoming.musicChanged = () => loadMusic();
-  // The minute on the clock, and events and reminders now and then.
-  let minute = new Date().getMinutes();
-  setInterval(() => {
-    const m = new Date().getMinutes();
-    if (m !== minute) { minute = m; if (!sheet || resting) render(); }
-  }, 5000);
-  setInterval(loadCalendar, 5 * 60 * 1000);
-  setInterval(loadWeather, 20 * 60 * 1000);
+  incoming.musicChanged = () => { if (resting || el.hidden) musicStale = true; else loadMusic(); };
+  // The clock is drawn once a minute, on the minute, not checked every few seconds.
+  (function tick() {
+    if (!el.hidden && (!sheet || resting)) render();
+    const now = new Date();
+    setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
+  }());
+  // Events and reminders, the weather and the car now and then; not while the page is hidden.
+  const every = (fn, ms) => setInterval(() => { if (!document.hidden && !el.hidden) fn(); }, ms);
+  every(loadCalendar, 5 * 60 * 1000);
+  every(loadWeather, 20 * 60 * 1000);
   // The car is asked rarely: each call goes through Porsche to the car.
-  setInterval(loadCar, 15 * 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); loadCalendar(); loadMusic(); } });
+  every(loadCar, 15 * 60 * 1000);
+  // Back from the lock screen (Auto-Lock after the clock) or another app: the dashboard, read fresh.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || el.hidden) return;
+    wake(); touched(); load(true); loadCalendar(); loadMusic();
+  });
 
   post('dashboard.keepAwake', { on: true });
+  post('dashboard.shown', { on: true });
   render();
-  load();
+  load(true);
   loadCalendar();
   loadWeather();
   loadCar();
@@ -650,7 +683,14 @@ export function mountDashboard(root, { onOpen3D, onSettings }) {
   touched();
 
   return {
-    show() { el.hidden = false; post('dashboard.keepAwake', { on: true }); load(); },
-    hide() { el.hidden = true; post('dashboard.keepAwake', { on: false }); },
+    show() { el.hidden = false; post('dashboard.shown', { on: true }); wake(); touched(); load(true); },
+    hide() {
+      el.hidden = true;
+      clearTimeout(idleTimer);
+      clearTimeout(sleepTimer);
+      if (resting) { resting = false; post('dashboard.dim', { on: false }); }
+      post('dashboard.keepAwake', { on: false });
+      post('dashboard.shown', { on: false });
+    },
   };
 }

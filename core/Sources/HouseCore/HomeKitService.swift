@@ -202,8 +202,11 @@ public final class HomeKitService: NSObject, DeviceService {
     private var dashboardHome: HMHome? { manager?.primaryHome ?? manager?.homes.first }
 
     /// The rooms, locks and scenes of the primary home, as `HomeDashboard.snapshot` lays them out.
-    /// Reads every value fresh, so a call takes as long as the slowest accessory answers.
-    public func dashboard() async -> [String: Any] {
+    /// With `fresh`, every value is read from its accessory, so a call takes as long as the slowest one
+    /// answers. Without, the values HomeKit keeps (current through `watchDashboard()`'s notifications)
+    /// are used and only those never read are asked for: no round trip to every lamp and sensor
+    /// each time one of them reports a change.
+    public func dashboard(fresh: Bool = true) async -> [String: Any] {
         guard manager != nil else { return ["connected": false] }
         await untilReady()
         guard authorized, let home = dashboardHome else { return ["connected": false, "denied": isDenied] }
@@ -215,7 +218,7 @@ public final class HomeKitService: NSObject, DeviceService {
                 var values: [String: Any] = [:]
                 if accessory.isReachable {
                     for (name, characteristic) in names(service) {
-                        try? await characteristic.readValue()
+                        if fresh || characteristic.value == nil { try? await characteristic.readValue() }
                         if let value = characteristic.value { values[name] = value }
                     }
                 }
